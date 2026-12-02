@@ -148,3 +148,15 @@ def test_daily_window_is_a_year_and_a_spend_on_the_last_day_ends_the_run():
 def test_daily_with_no_entries():
     d = daily([], date(2026, 9, 8))
     assert d.tracked_from is None and d.days == [] and d.no_spend_days == 0 and d.biggest is None
+
+
+def test_garage_counts_the_month_the_readings_stop_in():
+    txns = [
+        t("2026-10-01", 3000, "Garage", "petrol", odo=10000),
+        t("2026-11-01", 3000, "Garage", "petrol", odo=11000),
+        t("2026-11-28", 3000, "Garage", "petrol", odo=12000),
+        t("2026-12-01", 500, "Salary", "salary", "income"),  # moves the as-of date into December
+    ]
+    g = garage(txns, date(2026, 12, 2))
+    nov = next(m for m in g.months if m.month == "2026-11")
+    assert 1000 <= nov.km < 1020 and g.km_month_of == "2026-11" and g.km_month == nov.km

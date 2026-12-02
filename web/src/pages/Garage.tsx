@@ -69,8 +69,8 @@ export default function Garage() {
             <div className="tile-note">what one more trip costs</div>
           </div>
           <div className="card">
-            <div className="tile-label">Km in {monthLabel(latest.month)}</div>
-            <div className="tile-value">{latest.km === null ? "–" : num(Math.round(latest.km))}</div>
+            <div className="tile-label">Km in {monthLabel(data.km_month_of ?? latest.month)}</div>
+            <div className="tile-value">{data.km_month === null ? "–" : num(Math.round(data.km_month))}</div>
             <div className="tile-note">
               {data.km_avg === null ? "needs readings" : `average ${num(Math.round(data.km_avg))} a month`} · spent {inr(Math.round(data.spent_month))}
             </div>

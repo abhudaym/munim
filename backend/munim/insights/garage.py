@@ -53,6 +53,7 @@ class Garage:
     per_km: float | None  # all Garage spend over the covered months / km
     petrol_per_km: float | None
     km_month: float | None  # the latest covered month
+    km_month_of: str | None
     km_avg: float | None
     spent_month: float  # Garage spend in the as-of month
     months: list[GarageMonth]
@@ -93,7 +94,7 @@ def garage(txns: list[Txn], today: date) -> Garage:
         nxt = add_months(m, 1)
         a = _interp(readings, datetime.combine(m, time.min))
         end = datetime.combine(nxt, time.min)
-        if m == this_month and readings:  # so far: up to the latest reading this month
+        if readings:  # a month the readings stop in counts up to the latest reading
             end = min(end, readings[-1][0])
         b = _interp(readings, end)
         km = round(b - a, 1) if a is not None and b is not None and b > a else None
@@ -136,7 +137,8 @@ def garage(txns: list[Txn], today: date) -> Garage:
         odometer_km=last_odo, odometer_on=readings[-1][0].date() if readings else None,
         per_km=per_km, petrol_per_km=petrol_per_km,
         km_month=covered[-1].km if covered else None,
+        km_month_of=covered[-1].month if covered else None,
         km_avg=round(km_total / len(covered), 1) if covered else None,
-        spent_month=months[-1].cost if months else 0.0,
+        spent_month=covered[-1].cost if covered else (months[-1].cost if months else 0.0),
         months=months, buckets=buckets, services=services[:10], km_since_service=since,
     )

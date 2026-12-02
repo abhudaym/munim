@@ -347,6 +347,7 @@ export type GarageData = {
   per_km: number | null;
   petrol_per_km: number | null;
   km_month: number | null;
+  km_month_of: string | null;
   km_avg: number | null;
   spent_month: number;
   months: { month: string; km: number | null; cost: number; petrol: number; per_km: number | null }[];

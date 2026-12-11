@@ -7,7 +7,7 @@ import DayCalendar from "./DayCalendar";
 
 const pct = (v: number | null, sign = false) =>
   v === null ? "–" : isHidden() ? "****" : `${sign && v > 0 ? "+" : ""}${Math.round(v * 100)}%`;
-const SHADES = ["var(--raised)", "#3a3a40", "#6b6b72", "#a8a8ae", "#ffffff"];
+const SHADES = ["var(--raised)", "var(--ramp-1)", "var(--ramp-2)", "var(--ramp-3)", "var(--ramp-4)"];
 
 /** Slow trends over the last 12 full months. They do not follow the date picker. */
 export default function TrendsView() {

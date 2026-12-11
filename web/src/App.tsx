@@ -10,6 +10,7 @@ import Ask from "./pages/Ask";
 import Dashboard from "./pages/Dashboard";
 import More from "./pages/More";
 import Icon from "./components/Icon";
+import ThemeMenu from "./components/ThemeMenu";
 import { fmtDate } from "./format";
 import { setHidden, useHidden } from "./privacy";
 
@@ -101,12 +102,15 @@ export default function App() {
               placeholder="Ask about your money, e.g. coffee in the last three months"
             />
           </form>
+          <div className="top-actions">
+          <ThemeMenu />
           <button type="button" className="icon-circle" aria-pressed={hidden} aria-label={hideLabel} title={hideLabel} onClick={() => setHidden(!hidden)}>
             <Icon name={hidden ? "eye-off" : "eye"} />
           </button>
           <a className="icon-circle phone-only" href="#import" aria-label="Import" title="Import">
             <Icon name="import" size={22} />
           </a>
+          </div>
         </header>
         <main className="main">
           {page === "overview" && <Overview />}

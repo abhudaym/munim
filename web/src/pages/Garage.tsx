@@ -4,7 +4,7 @@ import { TimeChart } from "../components/Chart";
 import { fmtDay, inr, monthLabel, num } from "../format";
 import { isHidden } from "../privacy";
 
-const SHADES = ["#ffffff", "#c4c4c8", "#8e8e94", "#6b6b72", "#4a4a50", "#3a3a40"];
+const SHADES = ["var(--ramp-4)", "var(--ramp-3)", "var(--ramp-2)", "var(--ramp-1)", "var(--bar)", "var(--line)"];
 const perKm = (v: number | null) => (v === null ? "–" : isHidden() ? "₹****" : `₹${v.toFixed(2)}`);
 
 export default function Garage() {

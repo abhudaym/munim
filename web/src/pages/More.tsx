@@ -1,13 +1,11 @@
 import Icon, { IconName } from "../components/Icon";
 
 const ITEMS: { id: string; icon: IconName; title: string; sub: string }[] = [
-  { id: "cards", icon: "card", title: "Cards", sub: "Statement dates and bills" },
-  { id: "garage", icon: "car", title: "Garage", sub: "Cost per km, services" },
   { id: "dashboard", icon: "grid", title: "Dashboard", sub: "Your pinned answers" },
   { id: "import", icon: "import", title: "Import", sub: "Money Manager export" },
 ];
 
-/** The phone's fifth tab: the pages that don't fit in the bottom bar. */
+/** The phone's fifth tab: the pages that aren't part of a module. */
 export default function More() {
   return (
     <>

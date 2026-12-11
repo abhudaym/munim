@@ -47,6 +47,9 @@ const PATHS: Record<string, ReactElement> = {
       <circle cx="14.5" cy="7.5" r="1" />
     </>
   ),
+  down: <path d="M6 9l6 6 6-6" />,
+  wrench: <path d="M14 6a4 4 0 0 0 5 5l-9 9a2 2 0 0 1-3-3l9-9" />,
+  check: <path d="M5 12l5 5 9-10" />,
   chevron: <path d="M9 6l6 6-6 6" />,
   eye: (
     <>

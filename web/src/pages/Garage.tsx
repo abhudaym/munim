@@ -9,7 +9,10 @@ import { isHidden } from "../privacy";
 const SHADES = ["var(--ramp-4)", "var(--ramp-3)", "var(--ramp-2)", "var(--ramp-1)", "var(--bar)", "var(--line)"];
 const perKm = (v: number | null) => (v === null ? "–" : isHidden() ? "₹****" : `₹${v.toFixed(2)}`);
 
-export default function Garage() {
+export type GarageView = "overview" | "service" | "costs";
+const TITLES: Record<GarageView, string> = { overview: "Garage", service: "Fuel and service", costs: "Costs" };
+
+export default function Garage({ view }: { view: GarageView }) {
   const [data, setData] = useState<GarageData | null>(null);
   const [error, setError] = useState("");
   const [trip, setTrip] = useState("20");
@@ -30,9 +33,10 @@ export default function Garage() {
   return (
     <>
       <h1>
-        Garage <span className="muted">/ from your {data.category} entries and odometer notes</span>
+        {TITLES[view]} <span className="muted">/ from your {data.category} entries and odometer notes</span>
       </h1>
 
+      {view === "overview" && (<>
       <section className="garage-top">
         <div className="card car-slot">
           <div className="tile-label">The car</div>
@@ -92,8 +96,15 @@ export default function Garage() {
           <div className="tile-note">A month with a service or a big purchase stands out here.</div>
         </div>
       </section>
+      </>)}
 
+      {view === "costs" && (
       <section className="grid">
+        <div className="card">
+          <h2>Monthly cost</h2>
+          <TimeChart points={data.months.map((m) => ({ label: m.month, value: Math.round(m.cost) }))} column="cost" line={false} />
+          <div className="tile-note">Everything in {data.category}, each month.</div>
+        </div>
         <div className="card">
           <h2>Where the money goes</h2>
           <div className="split" aria-hidden="true">
@@ -110,24 +121,6 @@ export default function Garage() {
             </div>
           ))}
           <div className="tile-note">average a month, last 6 months</div>
-        </div>
-
-        <div className="card">
-          <h2>Service log</h2>
-          {data.services.length === 0 && <div className="muted">No service, oil, tyre or insurance entries yet.</div>}
-          {data.services.map((s) => (
-            <div className="svc-row" key={`${s.day}${s.what}`}>
-              <div>
-                <div>{s.what}</div>
-                <div className="muted">
-                  {fmtDay(s.day)}
-                  {s.odometer_km !== null && ` · ${num(s.odometer_km)} km`}
-                </div>
-              </div>
-              <span className="mono right">{inr(s.amount)}</span>
-            </div>
-          ))}
-          <div className="tile-note">Odometer at a service is estimated from the readings either side.</div>
         </div>
 
         <div className="card">
@@ -164,6 +157,35 @@ export default function Garage() {
           <div className="tile-note">Parking and tolls for this trip aren't included. Add them to the car side if you know them.</div>
         </div>
       </section>
+      )}
+
+      {view === "service" && (
+      <section className="grid">
+        <div className="card">
+          <h2>Petrol per month</h2>
+          <TimeChart points={data.months.map((m) => ({ label: m.month, value: Math.round(m.petrol) }))} column="petrol" line={false} />
+          <div className="tile-note">Petrol alone costs {perKm(data.petrol_per_km)} a km. That is what one more trip adds.</div>
+        </div>
+        <div className="card">
+          <h2>Service log</h2>
+          {data.services.length === 0 && <div className="muted">No service, oil, tyre or insurance entries yet.</div>}
+          {data.services.map((s) => (
+            <div className="svc-row" key={`${s.day}${s.what}`}>
+              <div>
+                <div>{s.what}</div>
+                <div className="muted">
+                  {fmtDay(s.day)}
+                  {s.odometer_km !== null && ` · ${num(s.odometer_km)} km`}
+                </div>
+              </div>
+              <span className="mono right">{inr(s.amount)}</span>
+            </div>
+          ))}
+          <div className="tile-note">Odometer at a service is estimated from the readings either side.</div>
+        </div>
+
+      </section>
+      )}
       {data.readings < 2 && <div className="banner">Cost per km needs at least two odometer readings.</div>}
     </>
   );

@@ -5,7 +5,7 @@ const inr = (n: number) => inrExact(Math.round(n));
 import { maskText } from "../privacy";
 
 const KEY = "munim.dismissed-flags";
-const readDismissed = (): string[] => {
+export const readDismissed = (): string[] => {
   try {
     return JSON.parse(window.localStorage.getItem(KEY) || "[]");
   } catch {

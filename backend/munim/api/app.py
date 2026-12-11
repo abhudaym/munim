@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from munim import __version__, config
+from munim.auth import AuthMiddleware, IdempotencyMiddleware
 from munim.analyse import AnalyseConfigError, LocalChat
 from munim.api.insights import router as insights_router
 from munim.api.analyse import router as analyse_router
@@ -53,11 +54,17 @@ def create_app(
     elif analyst is None:
         app.state.analyst_problem = "Analyse is not set up."
     app.state.analyst = analyst
+    app.add_middleware(IdempotencyMiddleware)
+    app.add_middleware(AuthMiddleware)  # added last, so it runs first
     app.include_router(router)
     app.include_router(networth_router)
     app.include_router(cards_router)
     app.include_router(analyse_router)
     app.include_router(insights_router)
+
+    @app.get("/api/auth/check")
+    def auth_check():
+        return {"ok": True}  # reaching here means the token (or localhost) was accepted
 
     @app.get("/api/health")
     def health():
@@ -70,8 +77,9 @@ def create_app(
         @app.get("/{path:path}", include_in_schema=False)
         def spa(path: str):
             target = (dist / path).resolve()
+            no_cache = {"Cache-Control": "no-cache"}  # sw.js and the manifest must always be re-checked
             if path and target.is_file() and dist.resolve() in target.parents:
-                return FileResponse(target)
-            return FileResponse(dist / "index.html")
+                return FileResponse(target, headers=no_cache if path in ("sw.js", "manifest.webmanifest") else None)
+            return FileResponse(dist / "index.html", headers=no_cache)
 
     return app

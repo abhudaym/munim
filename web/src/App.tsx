@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 import { api, ImportRecord } from "./api";
+import Home from "./pages/Home";
 import Overview from "./pages/Overview";
 import NetWorth from "./pages/NetWorth";
 import Cards from "./pages/Cards";
@@ -9,45 +10,41 @@ import Import from "./pages/Import";
 import Ask from "./pages/Ask";
 import Dashboard from "./pages/Dashboard";
 import More from "./pages/More";
-import Icon from "./components/Icon";
+import Icon, { IconName } from "./components/Icon";
+import type { PageId } from "./nav";
 import ThemeMenu from "./components/ThemeMenu";
+import SyncBar from "./components/SyncBar";
+import Pair from "./pages/Pair";
+import { useSync } from "./offline";
+import { MODULES, Route, moduleOf, readRoute, routePath } from "./nav";
 import { fmtDate } from "./format";
 import { setHidden, useHidden } from "./privacy";
 
-// The side rail (desktop) lists every page; the bottom bar (phone) has five, with the rest under More.
-const PAGES = [
-  { id: "overview", label: "Overview", icon: "home" },
-  { id: "networth", label: "Net worth", icon: "worth" },
-  { id: "transactions", label: "Transactions", icon: "spend" },
-  { id: "cards", label: "Cards", icon: "card" },
-  { id: "garage", label: "Garage", icon: "car" },
-  { id: "dashboard", label: "Dashboard", icon: "grid" },
-  { id: "ask", label: "Ask", icon: "ask" },
-] as const;
 const TABS = [
-  { id: "overview", label: "Home", icon: "home" },
-  { id: "networth", label: "Worth", icon: "worth" },
-  { id: "transactions", label: "Spend", icon: "spend" },
+  { id: "home", label: "Home", icon: "home" },
+  { id: "overview", label: "Money", icon: "worth" },
+  { id: "garage", label: "Garage", icon: "car" },
   { id: "ask", label: "Ask", icon: "ask" },
   { id: "more", label: "More", icon: "more" },
 ] as const;
-const IN_MORE = ["more", "cards", "garage", "dashboard", "import"];
-type PageId = (typeof PAGES)[number]["id"] | "import" | "more";
 
-const fromHash = (): PageId => {
-  const id = window.location.hash.slice(1).split("/")[0]; // "#transactions/recurring" opens Transactions
-  return id === "import" || id === "more" || PAGES.some((p) => p.id === id) ? (id as PageId) : "overview";
+const RAIL_KEY = "munim.rail-closed";
+const readClosed = (): string[] => {
+  try { return JSON.parse(localStorage.getItem(RAIL_KEY) || "[]"); } catch { return []; }
 };
 
 export default function App() {
-  const [page, setPage] = useState<PageId>(fromHash);
+  const [route, setRoute] = useState<Route>(readRoute);
+  const page = route.page;
+  const [closed, setClosed] = useState<string[]>(readClosed);
+  const [sheet, setSheet] = useState(false);
   const [typed, setTyped] = useState("");
   const [seed, setSeed] = useState<{ text: string; n: number }>({ text: "", n: 0 });
   const hidden = useHidden();
   const [last, setLast] = useState<ImportRecord | null>(null);
 
   useEffect(() => {
-    const onHash = () => setPage(fromHash());
+    const onHash = () => { setRoute(readRoute()); setSheet(false); };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
@@ -65,30 +62,64 @@ export default function App() {
     window.location.hash = "ask";
   };
 
+  const { unauthorised } = useSync();
+  if (unauthorised) return <Pair />;
   const hideLabel = hidden ? "Show numbers" : "Hide numbers";
+  const here = routePath(route);
+  const mod = moduleOf(route);
+  const toggle = (id: string) => {
+    const next = closed.includes(id) ? closed.filter((x) => x !== id) : [...closed, id];
+    setClosed(next);
+    try { localStorage.setItem(RAIL_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+  };
+  const top = (id: PageId, label: string, icon: IconName) => (
+    <a href={`#${id}`} aria-current={page === id ? "page" : undefined}>
+      <Icon name={icon} />
+      {label}
+    </a>
+  );
   return (
     <div className="app">
       <aside className="rail">
         <div className="brand">Munim</div>
         <nav aria-label="Main">
-          {PAGES.map((p) => (
-            <a key={p.id} href={`#${p.id}`} aria-current={page === p.id ? "page" : undefined}>
-              <Icon name={p.icon} />
-              {p.label}
-            </a>
-          ))}
+          {top("home", "Home", "home")}
+          {top("ask", "Ask", "ask")}
+          {top("dashboard", "Dashboard", "grid")}
+          <div className="rail-rule" />
+          {MODULES.map((m) => {
+            const open = mod?.id === m.id || !closed.includes(m.id);
+            return (
+              <div key={m.id} className="rail-group">
+                <button type="button" className="rail-head" aria-expanded={open} onClick={() => toggle(m.id)}>
+                  <Icon name={m.icon} />
+                  <span>{m.label}</span>
+                  <span className="rail-caret" data-open={open}><Icon name="down" size={16} /></span>
+                </button>
+                {open && m.pages.map((p) => (
+                  <a key={p.path} className="rail-sub" href={`#${p.path}`} aria-current={here === p.path || (p.path === page && route.page !== "garage") ? "page" : undefined}>
+                    {p.label}
+                  </a>
+                ))}
+              </div>
+            );
+          })}
         </nav>
         <div className="rail-foot">
-          <a href="#import" aria-current={page === "import" ? "page" : undefined}>
-            <Icon name="import" />
-            Import
-          </a>
+          {top("import", "Import", "import")}
           <div className="status">{last ? `Last import ${fmtDate(last.imported_at)}` : "Nothing imported yet"}</div>
         </div>
       </aside>
       <div className="shell">
         <header className="top">
-          <div className="brand-m">Munim</div>
+          {mod ? (
+            <button type="button" className="mod-switch" aria-haspopup="dialog" onClick={() => setSheet(true)}>
+              {mod.label}
+              <Icon name="down" size={22} />
+            </button>
+          ) : (
+            <div className="brand-m">Munim</div>
+          )}
           <form className="askbar" onSubmit={ask}>
             <label htmlFor="askbar" className="sr">
               Ask a question about your money
@@ -99,24 +130,35 @@ export default function App() {
               type="text"
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
-              placeholder="Ask about your money, e.g. coffee in the last three months"
+              placeholder="Ask about your money or your car, e.g. coffee in the last three months"
             />
           </form>
           <div className="top-actions">
-          <ThemeMenu />
-          <button type="button" className="icon-circle" aria-pressed={hidden} aria-label={hideLabel} title={hideLabel} onClick={() => setHidden(!hidden)}>
-            <Icon name={hidden ? "eye-off" : "eye"} />
-          </button>
-          <a className="icon-circle phone-only" href="#import" aria-label="Import" title="Import">
-            <Icon name="import" size={22} />
-          </a>
+            <ThemeMenu />
+            <button type="button" className="icon-circle" aria-pressed={hidden} aria-label={hideLabel} title={hideLabel} onClick={() => setHidden(!hidden)}>
+              <Icon name={hidden ? "eye-off" : "eye"} />
+            </button>
+            <a className="icon-circle phone-only" href="#import" aria-label="Import" title="Import">
+              <Icon name="import" size={22} />
+            </a>
           </div>
         </header>
+        {mod && (
+          <nav className="mod-pills" aria-label={mod.label}>
+            {mod.pages.map((p) => (
+              <a key={p.path} href={`#${p.path}`} aria-current={here === p.path || (p.path === page && page !== "garage") ? "page" : undefined}>
+                {p.label}
+              </a>
+            ))}
+          </nav>
+        )}
+        <SyncBar />
         <main className="main">
+          {page === "home" && <Home />}
           {page === "overview" && <Overview />}
           {page === "networth" && <NetWorth />}
           {page === "cards" && <Cards />}
-          {page === "garage" && <Garage />}
+          {page === "garage" && <Garage view={route.sub === "service" ? "service" : route.sub === "costs" ? "costs" : "overview"} />}
           {page === "dashboard" && <Dashboard />}
           {page === "ask" && <Ask seed={seed} />}
           {page === "transactions" && <Transactions />}
@@ -124,9 +166,31 @@ export default function App() {
           {page === "more" && <More />}
         </main>
       </div>
+      {sheet && (
+        <div className="sheet-wrap" onClick={() => setSheet(false)}>
+          <div className="sheet" role="dialog" aria-label="Switch to" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-grip" />
+            <div className="muted">Switch to</div>
+            <a className="sheet-row" href="#home" aria-current={page === "home" ? "page" : undefined}>
+              <Icon name="home" size={26} />
+              <span className="list-text"><span className="list-title">Home</span><span className="muted">everything at a glance</span></span>
+            </a>
+            {MODULES.map((m) => (
+              <a key={m.id} className="sheet-row" href={`#${m.first}`} aria-current={mod?.id === m.id ? "page" : undefined}>
+                <Icon name={m.icon} size={26} />
+                <span className="list-text">
+                  <span className="list-title">{m.label}</span>
+                  <span className="muted">{m.pages.map((p) => p.label).join(", ")}</span>
+                </span>
+                {mod?.id === m.id && <Icon name="check" size={22} />}
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
       <nav className="tabbar" aria-label="Main">
         {TABS.map((t) => {
-          const on = t.id === "more" ? IN_MORE.includes(page) : page === t.id;
+          const on = t.id === "more" ? ["more", "dashboard", "import"].includes(page) : t.id === "overview" ? mod?.id === "finances" : t.id === "garage" ? mod?.id === "garage" : page === t.id;
           return (
             <a key={t.id} href={`#${t.id}`} aria-current={on ? "page" : undefined}>
               <Icon name={t.icon} />

@@ -1,4 +1,5 @@
 import type { Plot } from "./components/Chart";
+import { apiFetch, mutate } from "./offline";
 export type Kind = "expense" | "income" | "transfer";
 
 export type Txn = {
@@ -98,7 +99,7 @@ export type AskHistoryItem = {
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, init);
+  const res = await apiFetch(path, init);
   if (!res.ok) {
     let detail = `${res.status} ${res.statusText}`;
     try {
@@ -132,7 +133,7 @@ export const api = {
   patchTile: (id: number, body: { title?: string; chart?: string; move?: -1 | 1 }) =>
     request<Tile>(`/api/dashboard/tiles/${id}`, json("PATCH", body)),
   deleteTile: async (id: number) => {
-    const res = await fetch(`/api/dashboard/tiles/${id}`, { method: "DELETE" });
+    const res = await apiFetch(`/api/dashboard/tiles/${id}`, { method: "DELETE" });
     if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
   },
   askStatus: () => request<AskStatus>("/api/ask/status"),
@@ -198,7 +199,7 @@ export type NetWorth = {
 };
 const send = (method: string, body?: unknown) => (body === undefined ? { method } : json(method, body));
 const gone = async (path: string) => {
-  const res = await fetch(path, { method: "DELETE" });
+  const res = await apiFetch(path, { method: "DELETE" });
   if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
 };
 export const worth = {
@@ -209,8 +210,11 @@ export const worth = {
     request<Account>(`/api/accounts/${id}`, send("PATCH", body)),
   deleteAccount: (id: number) => gone(`/api/accounts/${id}`),
   snapshots: (id: number) => request<Snapshot[]>(`/api/accounts/${id}/snapshots`),
-  record: (id: number, body: { as_of: string; value: number; invested?: number | null; note?: string | null }) =>
-    request<Snapshot>(`/api/accounts/${id}/snapshots`, send("POST", body)),
+  // Saved on the phone and sent later if the laptop can't be reached (returns null in that case).
+  record: async (id: number, body: { as_of: string; value: number; invested?: number | null; note?: string | null }) => {
+    const r = await mutate<Snapshot>("POST", `/api/accounts/${id}/snapshots`, body);
+    return r.queued ? null : r.data;
+  },
   deleteSnapshot: (id: number) => gone(`/api/snapshots/${id}`),
 };
 

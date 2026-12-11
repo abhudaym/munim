@@ -1,0 +1,8 @@
+Model Information:
+* title:	Hyundai Elantra N (2026)
+* source:	https://sketchfab.com/3d-models/hyundai-elantra-n-2026-573fa6febfcf4c9284005441c220dc44
+* author:	geyges (https://sketchfab.com/geyges)
+
+Model License:
+* license type:	SKETCHFAB Standard (https://sketchfab.com/licenses)
+* requirements:	Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works

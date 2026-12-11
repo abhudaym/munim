@@ -408,6 +408,8 @@ img.face { padding: 0; display: block; background: var(--raised); }
 .garage-top { display: grid; gap: 20px; grid-template-columns: minmax(260px, 1fr) minmax(0, 2.2fr); }
 .garage-tiles { align-content: stretch; }
 .car-slot { display: grid; gap: 8px; }
+.car3d { position: relative; height: 280px; margin: 0 -8px; border-radius: var(--radius-in); background: radial-gradient(ellipse at 50% 85%, var(--raised), transparent 70%); display: grid; place-items: center; overflow: hidden; }
+.car-credit a { color: var(--muted); }
 .car-model { min-height: 150px; border-radius: var(--radius-in); border: 1px dashed var(--edge); display: grid; place-items: center; align-content: center; gap: 8px; }
 .split { display: flex; gap: 2px; height: 14px; margin-bottom: 12px; }
 .split-row { display: grid; grid-template-columns: 14px minmax(0, 1fr) 48px 90px; gap: 10px; align-items: center; min-height: 30px; }

@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
+
+const Car3D = lazy(() => import("../components/Car3D"));
 import { GarageData, insights } from "../api";
 import { TimeChart } from "../components/Chart";
 import { fmtDay, inr, monthLabel, num } from "../format";
@@ -34,14 +36,15 @@ export default function Garage() {
       <section className="garage-top">
         <div className="card car-slot">
           <div className="tile-label">The car</div>
-          <div className="car-model" aria-hidden="true">
-            <svg width="170" height="74" viewBox="0 0 160 70" fill="none" stroke="var(--accent)" strokeWidth="2">
-              <path d="M8 50h144M20 50l6-16 22-14h52l26 14 18 4v12" />
-              <circle cx="44" cy="52" r="10" fill="var(--card)" />
-              <circle cx="118" cy="52" r="10" fill="var(--card)" />
-              <path d="M52 22l-6 12h40V22M92 22v12h26" />
-            </svg>
-            <span className="muted">3D model coming later</span>
+          <Suspense fallback={<div className="car3d" />}>
+            <Car3D />
+          </Suspense>
+          <div className="tile-note car-credit">
+            3D model: Hyundai Elantra N (2026) by{" "}
+            <a href="https://sketchfab.com/3d-models/hyundai-elantra-n-2026-573fa6febfcf4c9284005441c220dc44" target="_blank" rel="noreferrer">
+              geyges
+            </a>
+            , Sketchfab. Drag to turn it.
           </div>
           {data.odometer_km !== null ? (
             <>

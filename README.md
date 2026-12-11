@@ -237,3 +237,21 @@ stay meaningful between imports.
   3 times. Flags price changes and charges that seem to have stopped.
 - **Garage**: cost per km (all Garage spend, and petrol only) from odometer readings typed into fuel
   entries, km per month, where the money goes, a service log, and a car-or-cab calculator.
+
+## On your phone
+
+Munim stays on your computer and listens on localhost only. To use it from your phone, put Tailscale
+(free, private) on both and run:
+
+```
+tailscale serve --bg 8000     # once, on the computer
+munim phone --url https://<laptop>.<tailnet>.ts.net
+```
+
+Open the printed link in Chrome on the phone and choose Install app. The link carries a token that the
+phone keeps; anything arriving through the proxy without it gets a 401. Localhost needs no token.
+`munim phone --rotate` makes a new one. Never use `tailscale funnel`: it makes Munim public.
+
+With the computer off the app still opens and shows the last saved data (marked as such). Writes made
+then (so far: recording an account value) wait on the phone and are sent when the computer is back; each
+carries an Idempotency-Key, so a retry never saves twice. Anything still waiting is shown at the top.

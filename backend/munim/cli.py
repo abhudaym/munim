@@ -120,6 +120,30 @@ def cmd_eval(args: argparse.Namespace) -> int:
     return 0 if passed == len(rows) else 1
 
 
+def cmd_phone(args) -> int:
+    import os
+
+    from munim import config
+    from munim.auth import get_token
+
+    data = Path(args.data_dir).expanduser() if args.data_dir else config.data_dir()
+    token = get_token(data, rotate=args.rotate)
+    base = (args.url or os.environ.get("MUNIM_PUBLIC_URL") or "https://<laptop-name>.<tailnet>.ts.net").rstrip("/")
+    print("Munim on your phone")
+    print()
+    print("1. On this computer (once):  tailscale serve --bg 8000")
+    print("   Munim itself keeps listening on localhost only; Tailscale gives it a private https address.")
+    print("   Do not use `tailscale funnel`: that makes it public.")
+    print("2. Install Tailscale on the phone and sign in to the same account.")
+    print("3. On the phone, open this link in Chrome, then menu > Install app:")
+    print()
+    print(f"   {base}/#pair={token}")
+    print()
+    print("The link stores the token on the phone and then removes itself from the address bar.")
+    print("Lost the phone? Run `munim phone --rotate`: the old token stops working at once.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="munim")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -134,6 +158,12 @@ def main(argv: list[str] | None = None) -> int:
     p_srv.add_argument("--host", default="127.0.0.1")
     p_srv.add_argument("--port", type=int, default=8000)
     p_srv.set_defaults(func=cmd_serve)
+
+    p_ph = sub.add_parser("phone", help="show how to open Munim on your phone (and print the pairing link)")
+    p_ph.add_argument("--url", help="your Tailscale address, e.g. https://laptop.tailnet.ts.net")
+    p_ph.add_argument("--rotate", action="store_true", help="make a new token; the old one stops working")
+    p_ph.add_argument("--data-dir")
+    p_ph.set_defaults(func=cmd_phone)
 
     p_ask = sub.add_parser("ask", help="ask a question about your spending in plain English")
     p_ask.add_argument("question", nargs="+")

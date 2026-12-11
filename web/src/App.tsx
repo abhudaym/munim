@@ -11,6 +11,9 @@ import Dashboard from "./pages/Dashboard";
 import More from "./pages/More";
 import Icon from "./components/Icon";
 import ThemeMenu from "./components/ThemeMenu";
+import SyncBar from "./components/SyncBar";
+import Pair from "./pages/Pair";
+import { useSync } from "./offline";
 import { fmtDate } from "./format";
 import { setHidden, useHidden } from "./privacy";
 
@@ -65,6 +68,8 @@ export default function App() {
     window.location.hash = "ask";
   };
 
+  const { unauthorised } = useSync();
+  if (unauthorised) return <Pair />;
   const hideLabel = hidden ? "Show numbers" : "Hide numbers";
   return (
     <div className="app">
@@ -112,6 +117,7 @@ export default function App() {
           </a>
           </div>
         </header>
+        <SyncBar />
         <main className="main">
           {page === "overview" && <Overview />}
           {page === "networth" && <NetWorth />}

@@ -1,3 +1,4 @@
+import AuthImg from "../components/AuthImg";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Bill, Card, cards } from "../api";
 import Chart from "../components/Chart";
@@ -36,7 +37,7 @@ const faceColor = (c: { name: string; color: string | null }) => {
 
 /** The card drawn as a card: your own picture if you added one, else a plain coloured face. */
 function CardFace({ card: c }: { card: Card }) {
-  if (c.image_url) return <img className="face" src={c.image_url} alt={`${c.name} card`} />;
+  if (c.image_url) return <AuthImg className="face" src={c.image_url} alt={`${c.name} card`} />;
   return (
     <div className="face" style={{ background: faceColor(c) }} role="img" aria-label={`${c.name} card`}>
       <span className="face-chip" aria-hidden="true" />

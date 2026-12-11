@@ -4,7 +4,7 @@ import { fmtDay, inr, num } from "../format";
 
 const CELL = 14;
 const GAP = 3;
-const LEVELS = ["var(--raised)", "#4a3a12", "#8a6410", "#c98a00", "#ffb000"];
+const LEVELS = ["var(--raised)", "#3a3a40", "#6b6b72", "#a8a8ae", "#ffffff"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 

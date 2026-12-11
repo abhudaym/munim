@@ -55,7 +55,7 @@ function statusText(b: Bill) {
   if (b.days_to_due < 0) return `overdue by ${-b.days_to_due} ${b.days_to_due === -1 ? "day" : "days"}`;
   return `due ${inDays(b.days_to_due)}`;
 }
-const statusColor = (b: Bill) => (b.status === "overdue" ? "var(--bad)" : b.status === "paid" ? "var(--good)" : "var(--accent)");
+const statusColor = (b: Bill) => (b.status === "overdue" ? "var(--bad)" : b.status === "paid" ? "var(--good)" : "var(--warn)");
 
 export default function Cards() {
   const [list, setList] = useState<Card[] | null>(null);
@@ -94,7 +94,7 @@ export default function Cards() {
       <section className="tiles" aria-label="Card totals">
         <div className="card">
           <div className="tile-label">Unpaid bills</div>
-          <div className="tile-value" style={unpaid > 0 ? { color: "var(--accent)" } : undefined}>{inr(unpaid)}</div>
+          <div className="tile-value" style={unpaid > 0 ? { color: "var(--warn)" } : undefined}>{inr(unpaid)}</div>
           <div className="tile-note">{count(live.reduce((a, c) => a + c.unpaid_count, 0))} bills not marked paid</div>
         </div>
         <div className="card">

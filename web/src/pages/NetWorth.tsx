@@ -250,7 +250,7 @@ function AccountRows(props: {
         <td className="mono right" style={a.gain === null ? undefined : { color: a.gain < 0 ? "var(--bad)" : "var(--good)" }}>
           {a.gain === null ? <span className="muted">–</span> : inr(a.gain)}
         </td>
-        <td style={stale ? { color: "var(--accent)" } : undefined}>
+        <td style={stale ? { color: "var(--warn)" } : undefined}>
           {a.as_of ? `${day(a.as_of)}${stale ? ` · ${a.days_old}d old` : ""}` : <span className="muted">never</span>}
         </td>
         <td className="right" style={{ whiteSpace: "nowrap" }}>

@@ -8,23 +8,34 @@ import Transactions from "./pages/Transactions";
 import Import from "./pages/Import";
 import Ask from "./pages/Ask";
 import Dashboard from "./pages/Dashboard";
+import More from "./pages/More";
+import Icon from "./components/Icon";
 import { fmtDate } from "./format";
 import { setHidden, useHidden } from "./privacy";
 
+// The side rail (desktop) lists every page; the bottom bar (phone) has five, with the rest under More.
 const PAGES = [
-  { id: "overview", label: "Overview" },
-  { id: "networth", label: "Net worth" },
-  { id: "cards", label: "Cards" },
-  { id: "garage", label: "Garage" },
-  { id: "dashboard", label: "Dashboard" },
-  { id: "ask", label: "Ask" },
-  { id: "transactions", label: "Transactions" },
+  { id: "overview", label: "Overview", icon: "home" },
+  { id: "networth", label: "Net worth", icon: "worth" },
+  { id: "transactions", label: "Transactions", icon: "spend" },
+  { id: "cards", label: "Cards", icon: "card" },
+  { id: "garage", label: "Garage", icon: "car" },
+  { id: "dashboard", label: "Dashboard", icon: "grid" },
+  { id: "ask", label: "Ask", icon: "ask" },
 ] as const;
-type PageId = (typeof PAGES)[number]["id"] | "import";
+const TABS = [
+  { id: "overview", label: "Home", icon: "home" },
+  { id: "networth", label: "Worth", icon: "worth" },
+  { id: "transactions", label: "Spend", icon: "spend" },
+  { id: "ask", label: "Ask", icon: "ask" },
+  { id: "more", label: "More", icon: "more" },
+] as const;
+const IN_MORE = ["more", "cards", "garage", "dashboard", "import"];
+type PageId = (typeof PAGES)[number]["id"] | "import" | "more";
 
 const fromHash = (): PageId => {
   const id = window.location.hash.slice(1).split("/")[0]; // "#transactions/recurring" opens Transactions
-  return id === "import" || PAGES.some((p) => p.id === id) ? (id as PageId) : "overview";
+  return id === "import" || id === "more" || PAGES.some((p) => p.id === id) ? (id as PageId) : "overview";
 };
 
 export default function App() {
@@ -53,57 +64,73 @@ export default function App() {
     window.location.hash = "ask";
   };
 
+  const hideLabel = hidden ? "Show numbers" : "Hide numbers";
   return (
     <div className="app">
-      <header className="topbar">
-        <div className="brand">MUNIM</div>
-        <nav className="nav" aria-label="Main">
-          {PAGES.map((p, i) => (
+      <aside className="rail">
+        <div className="brand">Munim</div>
+        <nav aria-label="Main">
+          {PAGES.map((p) => (
             <a key={p.id} href={`#${p.id}`} aria-current={page === p.id ? "page" : undefined}>
-              {i + 1} {p.label}
+              <Icon name={p.icon} />
+              {p.label}
             </a>
           ))}
         </nav>
-        <div className="status">{last ? `last import ${fmtDate(last.imported_at)}` : "nothing imported yet"}</div>
-        <a className="import-link" href="#import" aria-current={page === "import" ? "page" : undefined}>
-          + Import
-        </a>
-        <button
-          type="button"
-          className="eye"
-          aria-pressed={hidden}
-          aria-label={hidden ? "Show numbers" : "Hide numbers"}
-          title={hidden ? "Show numbers" : "Hide numbers"}
-          onClick={() => setHidden(!hidden)}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
-            <circle cx="12" cy="12" r="3" />
-            {hidden && <path d="M4 4l16 16" />}
-          </svg>
-        </button>
-      </header>
-      <form className="askbar" onSubmit={ask}>
-        <label htmlFor="askbar">ask &gt;</label>
-        <input
-          id="askbar"
-          type="text"
-          value={typed}
-          onChange={(e) => setTyped(e.target.value)}
-          placeholder="how much did I spend on coffee in the last three months?"
-        />
-        <span className="muted">enter to run</span>
-      </form>
-      <main className="main">
-        {page === "overview" && <Overview />}
-        {page === "networth" && <NetWorth />}
-        {page === "cards" && <Cards />}
-        {page === "garage" && <Garage />}
-        {page === "dashboard" && <Dashboard />}
-        {page === "ask" && <Ask seed={seed} />}
-        {page === "transactions" && <Transactions />}
-        {page === "import" && <Import />}
-      </main>
+        <div className="rail-foot">
+          <a href="#import" aria-current={page === "import" ? "page" : undefined}>
+            <Icon name="import" />
+            Import
+          </a>
+          <div className="status">{last ? `Last import ${fmtDate(last.imported_at)}` : "Nothing imported yet"}</div>
+        </div>
+      </aside>
+      <div className="shell">
+        <header className="top">
+          <div className="brand-m">Munim</div>
+          <form className="askbar" onSubmit={ask}>
+            <label htmlFor="askbar" className="sr">
+              Ask a question about your money
+            </label>
+            <Icon name="search" size={20} />
+            <input
+              id="askbar"
+              type="text"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              placeholder="Ask about your money, e.g. coffee in the last three months"
+            />
+          </form>
+          <button type="button" className="icon-circle" aria-pressed={hidden} aria-label={hideLabel} title={hideLabel} onClick={() => setHidden(!hidden)}>
+            <Icon name={hidden ? "eye-off" : "eye"} />
+          </button>
+          <a className="icon-circle phone-only" href="#import" aria-label="Import" title="Import">
+            <Icon name="import" size={22} />
+          </a>
+        </header>
+        <main className="main">
+          {page === "overview" && <Overview />}
+          {page === "networth" && <NetWorth />}
+          {page === "cards" && <Cards />}
+          {page === "garage" && <Garage />}
+          {page === "dashboard" && <Dashboard />}
+          {page === "ask" && <Ask seed={seed} />}
+          {page === "transactions" && <Transactions />}
+          {page === "import" && <Import />}
+          {page === "more" && <More />}
+        </main>
+      </div>
+      <nav className="tabbar" aria-label="Main">
+        {TABS.map((t) => {
+          const on = t.id === "more" ? IN_MORE.includes(page) : page === t.id;
+          return (
+            <a key={t.id} href={`#${t.id}`} aria-current={on ? "page" : undefined}>
+              <Icon name={t.icon} />
+              <span>{t.label}</span>
+            </a>
+          );
+        })}
+      </nav>
     </div>
   );
 }

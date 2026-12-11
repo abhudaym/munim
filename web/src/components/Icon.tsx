@@ -1,0 +1,66 @@
+import type { ReactElement } from "react";
+
+const PATHS: Record<string, ReactElement> = {
+  home: <path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
+  worth: (
+    <>
+      <path d="M3 17l6-6 4 4 8-8" />
+      <path d="M15 7h6v6" />
+    </>
+  ),
+  spend: <path d="M5 20V10M12 20V4M19 20v-7" />,
+  ask: <path d="M4 5h16v11H9l-5 4z" />,
+  more: (
+    <>
+      <circle cx="5" cy="12" r="1.4" />
+      <circle cx="12" cy="12" r="1.4" />
+      <circle cx="19" cy="12" r="1.4" />
+    </>
+  ),
+  card: (
+    <>
+      <rect x="3" y="6" width="18" height="13" rx="3" />
+      <path d="M3 10h18" />
+    </>
+  ),
+  car: <path d="M4 16v-4l2-5h12l2 5v4M4 16h16M7 19v-3M17 19v-3" />,
+  grid: (
+    <>
+      <rect x="3" y="3" width="7" height="7" rx="2" />
+      <rect x="14" y="3" width="7" height="7" rx="2" />
+      <rect x="3" y="14" width="7" height="7" rx="2" />
+      <rect x="14" y="14" width="7" height="7" rx="2" />
+    </>
+  ),
+  import: <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />,
+  search: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="M20 20l-4-4" />
+    </>
+  ),
+  chevron: <path d="M9 6l6 6-6 6" />,
+  eye: (
+    <>
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+};
+
+export type IconName = keyof typeof PATHS | "eye-off";
+
+export default function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: "none" }}>
+      {name === "eye-off" ? (
+        <>
+          {PATHS.eye}
+          <path d="M4 4l16 16" />
+        </>
+      ) : (
+        PATHS[name]
+      )}
+    </svg>
+  );
+}

@@ -25,7 +25,7 @@ export default function RecurringPanel() {
         </div>
         <div className="card">
           <div className="tile-label">Still to come this month</div>
-          <div className="tile-value" style={{ color: "var(--accent)" }}>{inr(data.still_to_come)}</div>
+          <div className="tile-value" style={{ color: "var(--warn)" }}>{inr(data.still_to_come)}</div>
           <div className="tile-note">{num(data.still_to_come_count)} {data.still_to_come_count === 1 ? "charge" : "charges"} after {fmtDay(data.as_of)}</div>
         </div>
         <div className="card">
@@ -58,7 +58,7 @@ export default function RecurringPanel() {
                 <td className="mono right">{inr(r.usual)}</td>
                 <td className="muted">{r.every}</td>
                 <td className="muted">{fmtDay(r.last)}</td>
-                <td style={soon(r.next) ? { color: "var(--accent)" } : undefined}>
+                <td style={soon(r.next) ? { color: "var(--warn)" } : undefined}>
                   {r.next ? fmtDay(r.next) : "–"}
                   {r.next && r.next < data.as_of && <div className="sub">not seen yet</div>}
                 </td>
@@ -72,7 +72,7 @@ export default function RecurringPanel() {
       </div>
       <p className="tile-note">
         Found from all your entries, so the filters above don't apply: the same merchant at about the same amount, at a steady gap, at least 3
-        times. Amber dates are counted in Overview's "still to come".
+        times. Orange dates are counted in Overview's "still to come".
       </p>
     </>
   );

@@ -3,8 +3,16 @@
   --s1: #5b9cf0; --s2: #f08a4b; --s3: #2fb8a2; --s4: #e0b341; --s5: #d46aa0; --s6: #8fcf5a;
   --radius: 24px;
   --radius-in: 12px;
-  --mono: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
+/* fonts: --font is the body face, --display is for page titles and big totals */
+:root, :root[data-font="geist"] { --font: "Geist Variable", system-ui, sans-serif; --display: var(--font); }
+:root[data-font="plex"] { --font: "IBM Plex Sans", system-ui, sans-serif; --display: var(--font); }
+:root[data-font="manrope"] { --font: "Manrope Variable", system-ui, sans-serif; --display: var(--font); }
+:root[data-font="dmsans"] { --font: "DM Sans Variable", system-ui, sans-serif; --display: var(--font); }
+:root[data-font="inter"] { --font: "Inter Variable", system-ui, sans-serif; --display: var(--font); }
+:root[data-font="editorial"] { --font: "Geist Variable", system-ui, sans-serif; --display: "Fraunces Variable", Georgia, serif; }
+
 /* dark (default) */
 :root, :root[data-theme="dark"] {
   --bg: #0f0f12; --card: #1a1a1f; --raised: #25252b; --line: #34343b;
@@ -43,11 +51,12 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 15px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 15px/1.5 var(--font);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
-h1, h2 { font-weight: 600; margin: 0; }
+h1, h2 { font-family: var(--display); font-weight: 600; margin: 0; }
+.brand, .brand-m, .headline, .big, .tile-value { font-family: var(--display); }
 h1 { font-size: 28px; letter-spacing: -0.01em; }
 h2 { font-size: 20px; font-weight: 500; }
 a { color: var(--text); }
@@ -432,3 +441,7 @@ img.face { padding: 0; display: block; background: var(--raised); }
 .accent-btn { width: 40px; height: 40px; border-radius: 50%; border: 0; cursor: pointer; }
 .accent-btn[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--text); }
 .seg button:focus-visible, .accent-btn:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.fonts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.font-btn { height: 44px; border: 1px solid var(--line); border-radius: var(--radius-in); background: transparent; color: var(--text); font-size: 14px; cursor: pointer; }
+.font-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--raised); }
+.font-btn:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }

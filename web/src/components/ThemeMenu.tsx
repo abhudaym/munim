@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
-import { ACCENTS, setTheme, useTheme } from "../theme";
+import { ACCENTS, FONTS, setTheme, useTheme } from "../theme";
 
 export default function ThemeMenu() {
   const [open, setOpen] = useState(false);
@@ -33,6 +33,14 @@ export default function ThemeMenu() {
           <div className="accents">
             {ACCENTS.map((a) => (
               <button key={a.id} type="button" className="accent-btn" aria-pressed={t.accent === a.id} aria-label={a.label} title={a.label} style={{ background: a.dot }} onClick={() => setTheme({ accent: a.id })} />
+            ))}
+          </div>
+          <div className="pop-label">Font</div>
+          <div className="fonts">
+            {FONTS.map((f) => (
+              <button key={f.id} type="button" className="font-btn" aria-pressed={t.font === f.id} style={{ fontFamily: f.family }} onClick={() => setTheme({ font: f.id })}>
+                {f.label}
+              </button>
             ))}
           </div>
         </div>

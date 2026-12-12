@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 import { api, ImportRecord } from "./api";
+import Bowling from "./pages/Bowling";
 import Home from "./pages/Home";
 import Overview from "./pages/Overview";
 import NetWorth from "./pages/NetWorth";
@@ -24,6 +25,7 @@ const TABS = [
   { id: "home", label: "Home", icon: "home" },
   { id: "overview", label: "Money", icon: "worth" },
   { id: "garage", label: "Garage", icon: "car" },
+  { id: "bowling", label: "Bowling", icon: "bowling" },
   { id: "ask", label: "Ask", icon: "ask" },
   { id: "more", label: "More", icon: "more" },
 ] as const;
@@ -159,6 +161,7 @@ export default function App() {
           {page === "networth" && <NetWorth />}
           {page === "cards" && <Cards />}
           {page === "garage" && <Garage view={route.sub === "service" ? "service" : route.sub === "costs" ? "costs" : "overview"} />}
+          {page === "bowling" && <Bowling view={route.sub === "games" ? "games" : "overview"} />}
           {page === "dashboard" && <Dashboard />}
           {page === "ask" && <Ask seed={seed} />}
           {page === "transactions" && <Transactions />}
@@ -190,7 +193,7 @@ export default function App() {
       )}
       <nav className="tabbar" aria-label="Main">
         {TABS.map((t) => {
-          const on = t.id === "more" ? ["more", "dashboard", "import"].includes(page) : t.id === "overview" ? mod?.id === "finances" : t.id === "garage" ? mod?.id === "garage" : page === t.id;
+          const on = t.id === "more" ? ["more", "dashboard", "import"].includes(page) : t.id === "overview" ? mod?.id === "finances" : t.id === "garage" ? mod?.id === "garage" : t.id === "bowling" ? mod?.id === "bowling" : page === t.id;
           return (
             <a key={t.id} href={`#${t.id}`} aria-current={on ? "page" : undefined}>
               <Icon name={t.icon} />

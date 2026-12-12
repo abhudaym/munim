@@ -290,6 +290,35 @@ export const analyseApi = {
     request<AnalyseResult>("/api/analyse", send("POST", body)),
 };
 
+// ---------------------------------------------------------------- bowling
+export type BowlingSession = { played_on: string; venue: string | null; scores: number[]; ids: number[]; average: number; series: number };
+export type Bowling = {
+  games: number;
+  sessions: number;
+  average: number | null;
+  high: number | null;
+  high_on: string | null;
+  last10_average: number | null;
+  previous10_average: number | null;
+  best_three: number | null;
+  best_three_on: string | null;
+  months: { month: string; games: number; average: number; high: number }[];
+  venues: { venue: string; games: number; average: number; high: number }[];
+  recent: { played_on: string; score: number }[];
+  session_list: BowlingSession[];
+};
+export const bowling = {
+  get: () => request<Bowling>("/api/bowling"),
+  // Goes through the offline queue: you are at the alley when you type these.
+  addSession: async (body: { played_on: string; scores: number[]; venue?: string | null }) => {
+    const r = await mutate<{ added: number }>("POST", "/api/bowling/sessions", body);
+    return r.queued ? null : r.data;
+  },
+  editGame: (id: number, body: { score?: number; played_on?: string; venue?: string | null }) =>
+    request<{ id: number }>(`/api/bowling/games/${id}`, send("PATCH", body)),
+  removeGame: (id: number) => gone(`/api/bowling/games/${id}`),
+};
+
 // ---------------------------------------------------------------- insights
 export type Recurring = {
   merchant: string;

@@ -1,0 +1,195 @@
+import { FormEvent, useEffect, useState } from "react";
+import { Bowling as BowlingData, bowling } from "../api";
+import { TimeChart } from "../components/Chart";
+import { fmtDay, monthLabel } from "../format";
+
+export type BowlingView = "overview" | "games";
+const TITLES: Record<BowlingView, string> = { overview: "Bowling", games: "Games" };
+
+const today = () => new Date().toLocaleDateString("en-CA"); // yyyy-mm-dd in local time
+const parseScores = (text: string) => text.split(/[^0-9-]+/).filter(Boolean).map(Number);
+const delta = (now: number | null, before: number | null) =>
+  now === null || before === null ? null : Math.round((now - before) * 10) / 10;
+
+function AddSession({ venues, onSaved }: { venues: string[]; onSaved: () => void }) {
+  const [day, setDay] = useState(today());
+  const [venue, setVenue] = useState(() => localStorage.getItem("munim.bowling-venue") ?? "");
+  const [text, setText] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const scores = parseScores(text);
+  const bad = scores.some((s) => !Number.isInteger(s) || s < 0 || s > 300);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!scores.length || bad) return;
+    setBusy(true);
+    try {
+      const r = await bowling.addSession({ played_on: day, scores, venue: venue.trim() || null });
+      try { localStorage.setItem("munim.bowling-venue", venue.trim()); } catch { /* ignore */ }
+      setText("");
+      setMsg(r ? `Saved ${r.added} game${r.added === 1 ? "" : "s"}.` : "Saved on your phone. It goes to your laptop when it can.");
+      if (r) onSaved();
+    } catch (err) {
+      setMsg((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="card" onSubmit={submit}>
+      <h2>Add a session</h2>
+      <div className="bowl-form">
+        <label className="field">
+          Scores, in order
+          <input type="text" inputMode="numeric" autoComplete="off" placeholder="168 192 210" value={text} onChange={(e) => setText(e.target.value)} aria-invalid={bad} />
+        </label>
+        <label className="field">
+          Date
+          <input type="date" value={day} max={today()} onChange={(e) => setDay(e.target.value)} />
+        </label>
+        <label className="field">
+          Where
+          <input type="text" list="bowl-venues" placeholder="optional" value={venue} onChange={(e) => setVenue(e.target.value)} />
+          <datalist id="bowl-venues">{venues.map((v) => <option key={v} value={v} />)}</datalist>
+        </label>
+      </div>
+      <div className="row" style={{ alignItems: "center", gap: 12 }}>
+        <button type="submit" className="btn primary" disabled={busy || !scores.length || bad}>
+          {scores.length > 1 ? `Save ${scores.length} games` : "Save game"}
+        </button>
+        {bad && <span style={{ color: "var(--bad)" }}>A game is scored 0 to 300.</span>}
+        {!bad && msg && <span className="muted" role="status">{msg}</span>}
+      </div>
+    </form>
+  );
+}
+
+function Chip({ id, score, onChanged }: { id: number; score: number; onChanged: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [val, setVal] = useState(String(score));
+  const [err, setErr] = useState("");
+  if (!editing)
+    return (
+      <button type="button" className="chip" title="Edit this score" onClick={() => { setVal(String(score)); setErr(""); setEditing(true); }}>
+        {score}
+      </button>
+    );
+  const save = async () => {
+    const n = Number(val);
+    if (!Number.isInteger(n) || n < 0 || n > 300) return setErr("0 to 300");
+    try { await bowling.editGame(id, { score: n }); setEditing(false); onChanged(); } catch (e) { setErr((e as Error).message); }
+  };
+  const del = async () => { try { await bowling.removeGame(id); onChanged(); } catch (e) { setErr((e as Error).message); } };
+  return (
+    <span className="chip-edit">
+      <input
+        autoFocus type="text" inputMode="numeric" aria-label="Score" value={val} onChange={(e) => setVal(e.target.value)}
+        onKeyDown={(e) => { if (e.key === "Enter") void save(); if (e.key === "Escape") setEditing(false); }}
+      />
+      <button type="button" className="btn" onClick={() => void save()}>Save</button>
+      <button type="button" className="btn danger" onClick={() => void del()}>Delete</button>
+      <button type="button" className="btn" onClick={() => setEditing(false)}>Cancel</button>
+      {err && <span style={{ color: "var(--bad)" }}>{err}</span>}
+    </span>
+  );
+}
+
+export default function Bowling({ view }: { view: BowlingView }) {
+  const [data, setData] = useState<BowlingData | null>(null);
+  const [error, setError] = useState("");
+  const load = () => bowling.get().then(setData).catch((e: Error) => setError(e.message));
+  useEffect(() => { void load(); }, []);
+  if (error) return <div className="banner error">Could not load bowling: {error}</div>;
+  if (!data) return <p className="muted">Loading…</p>;
+
+  const venues = data.venues.map((v) => v.venue).filter((v) => v !== "Unknown");
+  const trend = delta(data.last10_average, data.previous10_average);
+
+  return (
+    <>
+      <h1>
+        {TITLES[view]} <span className="muted">/ {data.games} game{data.games === 1 ? "" : "s"} in {data.sessions} session{data.sessions === 1 ? "" : "s"}</span>
+      </h1>
+
+      {view === "overview" && (
+        <>
+          <AddSession venues={venues} onSaved={load} />
+          {data.games === 0 ? (
+            <p className="muted">Type your first scores above and the averages and trend show up here.</p>
+          ) : (
+            <>
+              <section className="tiles">
+                <div className="card">
+                  <div className="tile-label">Average</div>
+                  <div className="tile-value">{data.average}</div>
+                  <div className="tile-note">across every game</div>
+                </div>
+                <div className="card">
+                  <div className="tile-label">High game</div>
+                  <div className="tile-value">{data.high}</div>
+                  <div className="tile-note">{data.high_on && fmtDay(data.high_on)}</div>
+                </div>
+                <div className="card">
+                  <div className="tile-label">Last 10 games</div>
+                  <div className="tile-value">{data.last10_average}</div>
+                  <div className="tile-note" style={{ color: trend === null ? undefined : trend < 0 ? "var(--bad)" : "var(--good)" }}>
+                    {trend === null ? "not enough games to compare yet" : `${trend < 0 ? "▼" : "▲"} ${Math.abs(trend)} against the 10 before`}
+                  </div>
+                </div>
+                <div className="card">
+                  <div className="tile-label">Best 3-game series</div>
+                  <div className="tile-value">{data.best_three ?? "–"}</div>
+                  <div className="tile-note">{data.best_three_on ? fmtDay(data.best_three_on) : "needs a session of 3 or more"}</div>
+                </div>
+              </section>
+              <section className="grid">
+                <div className="card">
+                  <h2>Average by month</h2>
+                  <TimeChart points={data.months.map((m) => ({ label: m.month, value: m.average }))} column="pins" line={true} />
+                  <div className="tile-note">{data.months.length > 0 && `${monthLabel(data.months[data.months.length - 1].month)}: ${data.months[data.months.length - 1].games} games`}</div>
+                </div>
+                <div className="card">
+                  <h2>Last {data.recent.length} games</h2>
+                  <TimeChart points={data.recent.map((g, i) => ({ label: `game ${i + 1}`, value: g.score }))} column="pins" line={false} />
+                </div>
+              </section>
+              {data.venues.length > 1 || (data.venues.length === 1 && data.venues[0].venue !== "Unknown") ? (
+                <div className="card">
+                  <h2>Where you bowl</h2>
+                  {data.venues.map((v) => (
+                    <div className="svc-row" key={v.venue}>
+                      <div>
+                        <div>{v.venue}</div>
+                        <div className="muted">{v.games} games · high {v.high}</div>
+                      </div>
+                      <div className="mono">{v.average} avg</div>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </>
+          )}
+        </>
+      )}
+
+      {view === "games" && (
+        <div className="card">
+          {data.session_list.length === 0 && <div className="muted">No games yet. Add a session on the Overview page.</div>}
+          {data.session_list.map((s) => (
+            <div className="bowl-session" key={`${s.played_on}${s.venue}`}>
+              <div>
+                <div className="list-title">{fmtDay(s.played_on)}</div>
+                <div className="muted">{s.venue ?? "No place"} · {s.scores.length} game{s.scores.length === 1 ? "" : "s"} · avg {s.average}</div>
+              </div>
+              <div className="chips">
+                {s.ids.map((id, i) => <Chip key={id} id={id} score={s.scores[i]} onChanged={load} />)}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}

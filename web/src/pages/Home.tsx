@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useState } from "react";
-import { Card, GarageData, MonthInsight, NetWorth, cards, insights, worth } from "../api";
+import { Bowling, Card, GarageData, MonthInsight, NetWorth, bowling, cards, insights, worth } from "../api";
 import Icon, { IconName } from "../components/Icon";
 import { readDismissed } from "../components/ThisMonth";
 import { fmtDay, inr, num } from "../format";
@@ -44,6 +44,7 @@ export default function Home() {
   const month = useLoad<MonthInsight>(insights.month);
   const bills = useLoad<Card[]>(cards.list);
   const car = useLoad<GarageData>(insights.garage);
+  const bowl = useLoad<Bowling>(bowling.get);
 
   const flag = month.data?.flags.find((f) => !readDismissed().includes(f.key));
   const monthAgo = nw.data && nw.data.history.length >= 2 ? nw.data.history[nw.data.history.length - 2].total : null;
@@ -92,6 +93,17 @@ export default function Home() {
               )}
             </>
           )}
+        </Section>
+        <Section title="Bowling" href="#bowling">
+          {bowl.failed ? <p className="muted">Couldn’t load bowling.</p> : bowl.data && (bowl.data.games === 0 ? (
+            <Row icon="bowling" title="No games yet" href="#bowling" value="Add" sub="type your first scores" />
+          ) : (
+            <>
+              <Row icon="bowling" title="Average" href="#bowling" value={bowl.data.average} sub={`${bowl.data.games} games`} />
+              <Row icon="worth" title="Last 10 games" href="#bowling/games" value={bowl.data.last10_average}
+                sub={bowl.data.high !== null ? `high ${bowl.data.high}` : undefined} />
+            </>
+          ))}
         </Section>
       </div>
     </>

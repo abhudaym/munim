@@ -241,7 +241,7 @@ details.card[open] > summary { margin-bottom: 4px; }
   .tiles > .card { padding: 16px; }
   .tile-value { font-size: 22px; }
   .big, .headline { font-size: 36px; }
-  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--bg); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(6, 1fr); background: var(--bg); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
   .tabbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; color: var(--muted); text-decoration: none; font-size: 12px; font-weight: 500; }
   .tabbar a[aria-current="page"] { color: var(--accent); }
   .tabbar a[aria-current="page"] svg { fill: currentColor; fill-opacity: 0.18; }
@@ -494,4 +494,22 @@ img.face { padding: 0; display: block; background: var(--raised); }
   .sheet-row[aria-current="page"] svg:first-child, .sheet-row[aria-current="page"] > svg:last-child { color: var(--accent); }
   .sheet-row[aria-current="page"] .list-title { font-weight: 600; }
   .home-grid { grid-template-columns: 1fr; }
+}
+
+/* ---- bowling ---- */
+.bowl-form { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.bowl-form input { width: 100%; }
+.bowl-form input[aria-invalid="true"] { border-color: var(--bad); }
+.bowl-session { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.bowl-session:first-of-type { border-top: 0; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.chip { min-width: 56px; height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--edge); background: var(--raised); color: var(--text); font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
+.chip:hover { border-color: var(--text); }
+.chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chip-edit { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.chip-edit input { width: 80px; }
+@media (max-width: 900px) {
+  .bowl-form { grid-template-columns: 1fr 1fr; }
+  .bowl-form label:first-child { grid-column: 1 / -1; }
+  .bowl-form input[type="text"][inputmode="numeric"] { font-size: 22px; }
 }

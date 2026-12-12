@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from munim.api.deps import get_session
 from munim.db import BowlingGame
+from munim.scoring import BadRolls, frame_counts, game_score
 
 router = APIRouter(prefix="/api/bowling")
 
@@ -20,7 +21,8 @@ MAX_SCORE = 300
 
 class SessionIn(BaseModel):
     played_on: date
-    scores: list[int] = Field(min_length=1, max_length=20)
+    scores: list[int] = Field(default_factory=list, max_length=20)  # final scores typed in directly
+    games: list[list[int]] = Field(default_factory=list, max_length=20)  # or the pins on every ball, frame by frame
     venue: str | None = Field(default=None, max_length=100)
     note: str | None = Field(default=None, max_length=200)
 
@@ -34,6 +36,10 @@ class GamePatch(BaseModel):
 
 def _avg(values: list[int]) -> float | None:
     return round(sum(values) / len(values), 1) if values else None
+
+
+def _rolls(game: BowlingGame) -> list[int] | None:
+    return [int(x) for x in game.rolls.split(",")] if game.rolls else None
 
 
 def _clean(text: str | None) -> str | None:
@@ -61,6 +67,7 @@ def bowling_stats(games: list[BowlingGame]) -> dict:
             "venue": venue,
             "scores": [g.score for g in rows],
             "ids": [g.id for g in rows],
+            "rolls": [_rolls(g) for g in rows],
             "average": _avg([g.score for g in rows]),
             "series": sum(g.score for g in rows),
         }
@@ -68,6 +75,14 @@ def bowling_stats(games: list[BowlingGame]) -> dict:
     ]
     session_rows.sort(key=lambda s: s["played_on"], reverse=True)
 
+    counts = {"strikes": 0, "spares": 0, "opens": 0, "first_pins": 0, "first_balls": 0}
+    detailed = 0
+    for g in ordered:
+        if g.rolls:
+            detailed += 1
+            for k, v in frame_counts(_rolls(g) or []).items():
+                counts[k] += v
+    chances = counts["spares"] + counts["opens"]
     best = max(ordered, key=lambda g: (g.score, g.played_on), default=None)
     three = [s for s in session_rows if len(s["scores"]) >= 3]
     best_three = max(three, key=lambda s: sum(sorted(s["scores"], reverse=True)[:3]), default=None)
@@ -79,6 +94,11 @@ def bowling_stats(games: list[BowlingGame]) -> dict:
         "high_on": best.played_on if best else None,
         "last10_average": _avg(last10),
         "previous10_average": _avg(before10),
+        "detailed_games": detailed,
+        "strike_rate": round(counts["strikes"] / counts["first_balls"], 3) if counts["first_balls"] else None,
+        "spare_rate": round(counts["spares"] / chances, 3) if chances else None,
+        "first_ball_average": round(counts["first_pins"] / counts["first_balls"], 1) if counts["first_balls"] else None,
+        "open_frames": counts["opens"],
         "best_three": sum(sorted(best_three["scores"], reverse=True)[:3]) if best_three else None,
         "best_three_on": best_three["played_on"] if best_three else None,
         "months": [
@@ -100,14 +120,26 @@ def overview(session: Session = Depends(get_session)) -> dict:
 
 @router.post("/sessions", status_code=201)
 def add_session(body: SessionIn, session: Session = Depends(get_session)) -> dict:
-    if any(s < 0 or s > MAX_SCORE for s in body.scores):
-        raise HTTPException(422, f"A game is scored 0 to {MAX_SCORE}.")
+    if not body.scores and not body.games:
+        raise HTTPException(422, "Add at least one game.")
     if body.played_on > date.today():
         raise HTTPException(422, "That date is in the future.")
+    new: list[tuple[int, str | None]] = []
     for score in body.scores:
-        session.add(BowlingGame(played_on=body.played_on, score=score, venue=_clean(body.venue), note=_clean(body.note)))
+        if score < 0 or score > MAX_SCORE:
+            raise HTTPException(422, f"A game is scored 0 to {MAX_SCORE}.")
+        new.append((score, None))
+    for n, rolls in enumerate(body.games, 1):
+        try:
+            new.append((game_score(rolls), ",".join(str(r) for r in rolls)))
+        except BadRolls as e:
+            raise HTTPException(422, f"Game {n}: {e}") from None
+    for score, rolls in new:
+        session.add(
+            BowlingGame(played_on=body.played_on, score=score, rolls=rolls, venue=_clean(body.venue), note=_clean(body.note))
+        )
     session.commit()
-    return {"added": len(body.scores)}
+    return {"added": len(new)}
 
 
 @router.patch("/games/{game_id}")
@@ -116,6 +148,8 @@ def edit_game(game_id: int, body: GamePatch, session: Session = Depends(get_sess
     if game is None:
         raise HTTPException(404, "No such game.")
     data = body.model_dump(exclude_unset=True)
+    if data.get("score") is not None and game.rolls:
+        raise HTTPException(422, "This game was typed frame by frame, so its score follows from the balls. Delete it and add it again to change it.")
     if data.get("score") is not None:
         game.score = data["score"]
     if data.get("played_on") is not None:

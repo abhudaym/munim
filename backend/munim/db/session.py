@@ -37,6 +37,10 @@ def _migrate(conn) -> None:
         if card_columns and name not in card_columns:
             conn.exec_driver_sql(f"ALTER TABLE cards ADD COLUMN {name} {kind}")
 
+    game_columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(bowling_games)")}
+    if game_columns and "rolls" not in game_columns:
+        conn.exec_driver_sql("ALTER TABLE bowling_games ADD COLUMN rolls VARCHAR(60)")
+
 
 def init_db(engine: Engine) -> None:
     Base.metadata.create_all(engine)

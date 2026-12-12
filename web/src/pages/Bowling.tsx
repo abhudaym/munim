@@ -1,7 +1,9 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Bowling as BowlingData, bowling } from "../api";
 import { TimeChart } from "../components/Chart";
+import FrameEntry, { Scorecard } from "../components/FrameEntry";
 import { fmtDay, monthLabel } from "../format";
+import { isComplete } from "../scoring";
 
 export type BowlingView = "overview" | "games";
 const TITLES: Record<BowlingView, string> = { overview: "Bowling", games: "Games" };
@@ -12,22 +14,30 @@ const delta = (now: number | null, before: number | null) =>
   now === null || before === null ? null : Math.round((now - before) * 10) / 10;
 
 function AddSession({ venues, onSaved }: { venues: string[]; onSaved: () => void }) {
+  const [mode, setMode] = useState<"frames" | "quick">("frames");
   const [day, setDay] = useState(today());
   const [venue, setVenue] = useState(() => localStorage.getItem("munim.bowling-venue") ?? "");
   const [text, setText] = useState("");
+  const [games, setGames] = useState<number[][]>([]);
+  const [current, setCurrent] = useState<number[]>([]);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const scores = parseScores(text);
-  const bad = scores.some((s) => !Number.isInteger(s) || s < 0 || s > 300);
+  const bad = mode === "quick" && scores.some((s) => !Number.isInteger(s) || s < 0 || s > 300);
+  const finished = isComplete(current) ? [...games, current] : games;
+  const count = mode === "quick" ? scores.length : finished.length;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!scores.length || bad) return;
+    if (!count || bad) return;
     setBusy(true);
     try {
-      const r = await bowling.addSession({ played_on: day, scores, venue: venue.trim() || null });
+      const r = await bowling.addSession({
+        played_on: day, venue: venue.trim() || null,
+        ...(mode === "quick" ? { scores } : { games: finished }),
+      });
       try { localStorage.setItem("munim.bowling-venue", venue.trim()); } catch { /* ignore */ }
-      setText("");
+      setText(""); setGames([]); setCurrent([]);
       setMsg(r ? `Saved ${r.added} game${r.added === 1 ? "" : "s"}.` : "Saved on your phone. It goes to your laptop when it can.");
       if (r) onSaved();
     } catch (err) {
@@ -39,12 +49,20 @@ function AddSession({ venues, onSaved }: { venues: string[]; onSaved: () => void
 
   return (
     <form className="card" onSubmit={submit}>
-      <h2>Add a session</h2>
-      <div className="bowl-form">
-        <label className="field">
-          Scores, in order
-          <input type="text" inputMode="numeric" autoComplete="off" placeholder="168 192 210" value={text} onChange={(e) => setText(e.target.value)} aria-invalid={bad} />
-        </label>
+      <div className="row" style={{ alignItems: "center", justifyContent: "space-between" }}>
+        <h2>Add a session</h2>
+        <div className="seg" role="group" aria-label="How to enter scores">
+          <button type="button" aria-pressed={mode === "frames"} onClick={() => setMode("frames")}>Frame by frame</button>
+          <button type="button" aria-pressed={mode === "quick"} onClick={() => setMode("quick")}>Just the scores</button>
+        </div>
+      </div>
+      <div className="bowl-form" data-mode={mode}>
+        {mode === "quick" && (
+          <label className="field">
+            Scores, in order
+            <input type="text" inputMode="numeric" autoComplete="off" placeholder="168 192 210" value={text} onChange={(e) => setText(e.target.value)} aria-invalid={bad} />
+          </label>
+        )}
         <label className="field">
           Date
           <input type="date" value={day} max={today()} onChange={(e) => setDay(e.target.value)} />
@@ -55,9 +73,10 @@ function AddSession({ venues, onSaved }: { venues: string[]; onSaved: () => void
           <datalist id="bowl-venues">{venues.map((v) => <option key={v} value={v} />)}</datalist>
         </label>
       </div>
-      <div className="row" style={{ alignItems: "center", gap: 12 }}>
-        <button type="submit" className="btn primary" disabled={busy || !scores.length || bad}>
-          {scores.length > 1 ? `Save ${scores.length} games` : "Save game"}
+      {mode === "frames" && <FrameEntry games={games} current={current} onChange={(g, c) => { setGames(g); setCurrent(c); setMsg(""); }} />}
+      <div className="row" style={{ alignItems: "center", gap: 12, marginTop: 12 }}>
+        <button type="submit" className="btn primary" disabled={busy || !count || bad}>
+          {count > 1 ? `Save ${count} games` : "Save game"}
         </button>
         {bad && <span style={{ color: "var(--bad)" }}>A game is scored 0 to 300.</span>}
         {!bad && msg && <span className="muted" role="status">{msg}</span>}
@@ -66,13 +85,26 @@ function AddSession({ venues, onSaved }: { venues: string[]; onSaved: () => void
   );
 }
 
-function Chip({ id, score, onChanged }: { id: number; score: number; onChanged: () => void }) {
+function Chip({ id, score, rolls, onChanged }: { id: number; score: number; rolls: number[] | null; onChanged: () => void }) {
   const [editing, setEditing] = useState(false);
   const [val, setVal] = useState(String(score));
   const [err, setErr] = useState("");
+  if (editing && rolls) {
+    const del = async () => { try { await bowling.removeGame(id); onChanged(); } catch (e) { setErr((e as Error).message); } };
+    return (
+      <div className="chip-card">
+        <Scorecard rolls={rolls} />
+        <div className="row" style={{ gap: 8, alignItems: "center" }}>
+          <button type="button" className="btn danger" onClick={() => void del()}>Delete game</button>
+          <button type="button" className="btn" onClick={() => setEditing(false)}>Close</button>
+          {err && <span style={{ color: "var(--bad)" }}>{err}</span>}
+        </div>
+      </div>
+    );
+  }
   if (!editing)
     return (
-      <button type="button" className="chip" title="Edit this score" onClick={() => { setVal(String(score)); setErr(""); setEditing(true); }}>
+      <button type="button" className="chip" title={rolls ? "See the score card" : "Edit this score"} onClick={() => { setVal(String(score)); setErr(""); setEditing(true); }}>
         {score}
       </button>
     );
@@ -144,6 +176,30 @@ export default function Bowling({ view }: { view: BowlingView }) {
                   <div className="tile-note">{data.best_three_on ? fmtDay(data.best_three_on) : "needs a session of 3 or more"}</div>
                 </div>
               </section>
+              {data.detailed_games > 0 && (
+                <section className="tiles">
+                  <div className="card">
+                    <div className="tile-label">Strikes</div>
+                    <div className="tile-value">{data.strike_rate === null ? "–" : `${Math.round(data.strike_rate * 100)}%`}</div>
+                    <div className="tile-note">of frames, from {data.detailed_games} frame-by-frame game{data.detailed_games === 1 ? "" : "s"}</div>
+                  </div>
+                  <div className="card">
+                    <div className="tile-label">Spares made</div>
+                    <div className="tile-value">{data.spare_rate === null ? "–" : `${Math.round(data.spare_rate * 100)}%`}</div>
+                    <div className="tile-note">of the spares you had to shoot at</div>
+                  </div>
+                  <div className="card">
+                    <div className="tile-label">First ball</div>
+                    <div className="tile-value">{data.first_ball_average ?? "–"}</div>
+                    <div className="tile-note">pins on an average first ball</div>
+                  </div>
+                  <div className="card">
+                    <div className="tile-label">Open frames</div>
+                    <div className="tile-value">{data.open_frames}</div>
+                    <div className="tile-note">neither a strike nor a spare</div>
+                  </div>
+                </section>
+              )}
               <section className="grid">
                 <div className="card">
                   <h2>Average by month</h2>
@@ -184,7 +240,7 @@ export default function Bowling({ view }: { view: BowlingView }) {
                 <div className="muted">{s.venue ?? "No place"} · {s.scores.length} game{s.scores.length === 1 ? "" : "s"} · avg {s.average}</div>
               </div>
               <div className="chips">
-                {s.ids.map((id, i) => <Chip key={id} id={id} score={s.scores[i]} onChanged={load} />)}
+                {s.ids.map((id, i) => <Chip key={id} id={id} score={s.scores[i]} rolls={s.rolls[i]} onChanged={load} />)}
               </div>
             </div>
           ))}

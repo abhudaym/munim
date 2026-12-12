@@ -177,4 +177,5 @@ class BowlingGame(Base):
     score: Mapped[int] = mapped_column(Integer)  # 0-300
     venue: Mapped[str | None] = mapped_column(String(100))
     note: Mapped[str | None] = mapped_column(String(200))
+    rolls: Mapped[str | None] = mapped_column(String(60))  # pins per ball, "10,7,3,...", when typed frame by frame
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

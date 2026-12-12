@@ -291,7 +291,7 @@ export const analyseApi = {
 };
 
 // ---------------------------------------------------------------- bowling
-export type BowlingSession = { played_on: string; venue: string | null; scores: number[]; ids: number[]; average: number; series: number };
+export type BowlingSession = { played_on: string; venue: string | null; scores: number[]; ids: number[]; rolls: (number[] | null)[]; average: number; series: number };
 export type Bowling = {
   games: number;
   sessions: number;
@@ -300,6 +300,11 @@ export type Bowling = {
   high_on: string | null;
   last10_average: number | null;
   previous10_average: number | null;
+  detailed_games: number;
+  strike_rate: number | null;
+  spare_rate: number | null;
+  first_ball_average: number | null;
+  open_frames: number;
   best_three: number | null;
   best_three_on: string | null;
   months: { month: string; games: number; average: number; high: number }[];
@@ -310,7 +315,7 @@ export type Bowling = {
 export const bowling = {
   get: () => request<Bowling>("/api/bowling"),
   // Goes through the offline queue: you are at the alley when you type these.
-  addSession: async (body: { played_on: string; scores: number[]; venue?: string | null }) => {
+  addSession: async (body: { played_on: string; scores?: number[]; games?: number[][]; venue?: string | null }) => {
     const r = await mutate<{ added: number }>("POST", "/api/bowling/sessions", body);
     return r.queued ? null : r.data;
   },

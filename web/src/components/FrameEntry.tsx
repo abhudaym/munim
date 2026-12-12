@@ -87,11 +87,6 @@ export default function FrameEntry({
       <Scorecard rolls={rolls} splits={current.splits} onToggleSplit={toggle} />
       {!done ? (
         <>
-          {splitFrame !== null && (
-            <button type="button" className="btn split-btn" aria-pressed={current.splits.includes(splitFrame)} onClick={() => toggle(splitFrame)}>
-              {current.splits.includes(splitFrame) ? "Split marked. Tap to clear" : "That was a split"}
-            </button>
-          )}
           <div className="keypad" role="group" aria-label="Pins knocked down">
             {Array.from({ length: 11 }, (_, n) => (
               <button key={n} type="button" className="key" disabled={pins === null || n > pins} onClick={() => ball(n)}
@@ -99,12 +94,20 @@ export default function FrameEntry({
                 {label(n)}
               </button>
             ))}
+            <button
+              type="button" className="key key-split" disabled={splitFrame === null}
+              aria-pressed={splitFrame !== null && current.splits.includes(splitFrame)}
+              aria-label={splitFrame !== null && current.splits.includes(splitFrame) ? "Split marked, tap to clear" : "Mark this frame as a split"}
+              onClick={() => splitFrame !== null && toggle(splitFrame)}
+            >
+              <span className="split-ring" aria-hidden="true" />
+            </button>
           </div>
+          <div className="muted">The circled key marks the last ball as a split. You can also tap a frame on the card.</div>
         </>
       ) : (
         <button type="button" className="btn" onClick={() => onChange([...games, current], emptyGame())}>Next game</button>
       )}
-      <div className="muted">Tap a frame on the card to mark or clear a split.</div>
       <div className="row" style={{ gap: 8 }}>
         <button type="button" className="btn" onClick={undo} disabled={!rolls.length && !games.length}>Undo last ball</button>
       </div>

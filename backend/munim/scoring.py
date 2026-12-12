@@ -119,3 +119,23 @@ def frame_counts(rolls: list[int]) -> dict[str, int]:
             else:
                 opens += 1
     return {"strikes": strikes, "spares": spares, "opens": opens, "first_pins": first_pins, "first_balls": first_balls}
+
+
+def check_splits(rolls: list[int], splits: list[int]) -> list[int]:
+    """Frames (1-10) marked as a split. Only a first ball that left pins standing and some down can leave one."""
+    frames = _split(rolls)
+    out: list[int] = []
+    for n in sorted(set(splits)):
+        if n < 1 or n > len(frames):
+            raise BadRolls(f"There is no frame {n} to mark as a split.")
+        if not 1 <= frames[n - 1][0] <= 9:
+            raise BadRolls(f"Frame {n} can't be a split: its first ball was a strike or a gutter ball.")
+        out.append(n)
+    return out
+
+
+def split_results(rolls: list[int], splits: list[int]) -> tuple[int, int]:
+    """(splits, splits converted to a spare). A split is converted when the second ball finished the rack."""
+    frames = _split(rolls)
+    converted = sum(1 for n in splits if len(frames[n - 1]) >= 2 and frames[n - 1][0] + frames[n - 1][1] == 10)
+    return len(splits), converted

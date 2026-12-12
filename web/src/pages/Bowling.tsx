@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Bowling as BowlingData, bowling } from "../api";
 import { TimeChart } from "../components/Chart";
-import FrameEntry, { Scorecard } from "../components/FrameEntry";
+import FrameEntry, { Game, Scorecard, emptyGame } from "../components/FrameEntry";
 import { fmtDay, monthLabel } from "../format";
 import { isComplete } from "../scoring";
 
@@ -18,13 +18,13 @@ function AddSession({ venues, onSaved }: { venues: string[]; onSaved: () => void
   const [day, setDay] = useState(today());
   const [venue, setVenue] = useState(() => localStorage.getItem("munim.bowling-venue") ?? "");
   const [text, setText] = useState("");
-  const [games, setGames] = useState<number[][]>([]);
-  const [current, setCurrent] = useState<number[]>([]);
+  const [games, setGames] = useState<Game[]>([]);
+  const [current, setCurrent] = useState<Game>(emptyGame());
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const scores = parseScores(text);
   const bad = mode === "quick" && scores.some((s) => !Number.isInteger(s) || s < 0 || s > 300);
-  const finished = isComplete(current) ? [...games, current] : games;
+  const finished = isComplete(current.rolls) ? [...games, current] : games;
   const count = mode === "quick" ? scores.length : finished.length;
 
   async function submit(e: FormEvent) {
@@ -34,10 +34,10 @@ function AddSession({ venues, onSaved }: { venues: string[]; onSaved: () => void
     try {
       const r = await bowling.addSession({
         played_on: day, venue: venue.trim() || null,
-        ...(mode === "quick" ? { scores } : { games: finished }),
+        ...(mode === "quick" ? { scores } : { games: finished.map((g) => g.rolls), splits: finished.map((g) => g.splits) }),
       });
       try { localStorage.setItem("munim.bowling-venue", venue.trim()); } catch { /* ignore */ }
-      setText(""); setGames([]); setCurrent([]);
+      setText(""); setGames([]); setCurrent(emptyGame());
       setMsg(r ? `Saved ${r.added} game${r.added === 1 ? "" : "s"}.` : "Saved on your phone. It goes to your laptop when it can.");
       if (r) onSaved();
     } catch (err) {
@@ -85,7 +85,7 @@ function AddSession({ venues, onSaved }: { venues: string[]; onSaved: () => void
   );
 }
 
-function Chip({ id, score, rolls, onChanged }: { id: number; score: number; rolls: number[] | null; onChanged: () => void }) {
+function Chip({ id, score, rolls, splits, onChanged }: { id: number; score: number; rolls: number[] | null; splits: number[]; onChanged: () => void }) {
   const [editing, setEditing] = useState(false);
   const [val, setVal] = useState(String(score));
   const [err, setErr] = useState("");
@@ -93,7 +93,7 @@ function Chip({ id, score, rolls, onChanged }: { id: number; score: number; roll
     const del = async () => { try { await bowling.removeGame(id); onChanged(); } catch (e) { setErr((e as Error).message); } };
     return (
       <div className="chip-card">
-        <Scorecard rolls={rolls} />
+        <Scorecard rolls={rolls} splits={splits} />
         <div className="row" style={{ gap: 8, alignItems: "center" }}>
           <button type="button" className="btn danger" onClick={() => void del()}>Delete game</button>
           <button type="button" className="btn" onClick={() => setEditing(false)}>Close</button>
@@ -194,6 +194,11 @@ export default function Bowling({ view }: { view: BowlingView }) {
                     <div className="tile-note">pins on an average first ball</div>
                   </div>
                   <div className="card">
+                    <div className="tile-label">Splits</div>
+                    <div className="tile-value">{data.splits === 0 ? "–" : `${data.splits_made} of ${data.splits}`}</div>
+                    <div className="tile-note">{data.splits === 0 ? "mark a split while you enter a game" : "made into a spare"}</div>
+                  </div>
+                  <div className="card">
                     <div className="tile-label">Open frames</div>
                     <div className="tile-value">{data.open_frames}</div>
                     <div className="tile-note">neither a strike nor a spare</div>
@@ -240,7 +245,7 @@ export default function Bowling({ view }: { view: BowlingView }) {
                 <div className="muted">{s.venue ?? "No place"} · {s.scores.length} game{s.scores.length === 1 ? "" : "s"} · avg {s.average}</div>
               </div>
               <div className="chips">
-                {s.ids.map((id, i) => <Chip key={id} id={id} score={s.scores[i]} rolls={s.rolls[i]} onChanged={load} />)}
+                {s.ids.map((id, i) => <Chip key={id} id={id} score={s.scores[i]} rolls={s.rolls[i]} splits={s.splits[i]} onChanged={load} />)}
               </div>
             </div>
           ))}

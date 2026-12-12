@@ -115,3 +115,27 @@ def test_quick_and_detailed_mix(client):
     client.post("/api/bowling/sessions", json={"played_on": "2026-12-01", "scores": [150], "games": [[10] * 12]})
     d = client.get("/api/bowling").json()
     assert d["games"] == 2 and d["detailed_games"] == 1 and d["average"] == 225.0
+
+
+def test_splits_are_stored_and_counted(client):
+    # game 1: frame 1 is 7/ (a converted split), frame 2 is 8-1 (a missed split), the rest gutter... finish with zeros
+    game = [7, 3, 8, 1] + [0] * 16
+    r = client.post("/api/bowling/sessions", json={"played_on": "2026-12-01", "games": [game], "splits": [[1, 2]]})
+    assert r.status_code == 201
+    d = client.get("/api/bowling").json()
+    assert d["splits"] == 2 and d["splits_made"] == 1
+    assert d["session_list"][0]["splits"] == [[1, 2]]
+
+
+@pytest.mark.parametrize("splits", [[3], [11], [0]])
+def test_bad_splits_are_rejected(client, splits):
+    game = [10, 7, 3] + [0] * 14  # frame 1 strike, frame 2 spare; frame 3 onwards gutter
+    game = [10, 7, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    r = client.post("/api/bowling/sessions", json={"played_on": "2026-12-01", "games": [game], "splits": [splits]})
+    assert r.status_code == 422
+
+
+def test_a_strike_frame_cannot_be_a_split(client):
+    game = [10, 7, 3] + [0] * 16
+    assert client.post("/api/bowling/sessions", json={"played_on": "2026-12-01", "games": [game], "splits": [[1]]}).status_code == 422
+    assert client.post("/api/bowling/sessions", json={"played_on": "2026-12-01", "games": [game], "splits": [[2]]}).status_code == 201

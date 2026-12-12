@@ -40,6 +40,8 @@ def _migrate(conn) -> None:
     game_columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(bowling_games)")}
     if game_columns and "rolls" not in game_columns:
         conn.exec_driver_sql("ALTER TABLE bowling_games ADD COLUMN rolls VARCHAR(60)")
+    if game_columns and "splits" not in game_columns:
+        conn.exec_driver_sql("ALTER TABLE bowling_games ADD COLUMN splits VARCHAR(30)")
 
 
 def init_db(engine: Engine) -> None:

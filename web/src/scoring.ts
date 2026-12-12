@@ -69,3 +69,19 @@ export const finalScore = (rolls: number[]): number | null => {
   if (!isComplete(rolls)) return null;
   return scoreFrames(rolls)[9].total;
 };
+
+/** The frame (1-10) the next ball belongs to, or null once the game is over. */
+export function currentFrame(rolls: number[]): number | null {
+  if (isComplete(rolls)) return null;
+  const f = split(rolls);
+  if (!f.length) return 1;
+  const last = f[f.length - 1];
+  const open = f.length === 10 || (last.length === 1 && last[0] < 10);
+  return open ? f.length : f.length + 1;
+}
+
+/** Can this frame be marked as a split? Its first ball must have left pins standing with some down. */
+export function canSplit(rolls: number[], frame: number): boolean {
+  const fr = split(rolls)[frame - 1];
+  return !!fr && fr[0] >= 1 && fr[0] <= 9;
+}

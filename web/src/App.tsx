@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { api, ImportRecord } from "./api";
 import Bowling from "./pages/Bowling";
+import BowlingStats from "./pages/BowlingStats";
 import Home from "./pages/Home";
 import Overview from "./pages/Overview";
 import NetWorth from "./pages/NetWorth";
@@ -161,7 +162,7 @@ export default function App() {
           {page === "networth" && <NetWorth />}
           {page === "cards" && <Cards />}
           {page === "garage" && <Garage view={route.sub === "service" ? "service" : route.sub === "costs" ? "costs" : "overview"} />}
-          {page === "bowling" && <Bowling view={route.sub === "games" ? "games" : "overview"} />}
+          {page === "bowling" && route.sub === "stats" ? <BowlingStats /> : <Bowling view={route.sub === "games" ? "games" : "overview"} />}
           {page === "dashboard" && <Dashboard />}
           {page === "ask" && <Ask seed={seed} />}
           {page === "transactions" && <Transactions />}

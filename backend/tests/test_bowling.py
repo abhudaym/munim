@@ -139,3 +139,47 @@ def test_a_strike_frame_cannot_be_a_split(client):
     game = [10, 7, 3] + [0] * 16
     assert client.post("/api/bowling/sessions", json={"played_on": "2026-12-01", "games": [game], "splits": [[1]]}).status_code == 422
     assert client.post("/api/bowling/sessions", json={"played_on": "2026-12-01", "games": [game], "splits": [[2]]}).status_code == 201
+
+
+def _post(client, day, scores=(), games=(), venue=None):
+    r = client.post("/api/bowling/sessions", json={"played_on": day, "scores": list(scores), "games": list(games), "venue": venue})
+    assert r.status_code == 201
+
+
+def test_analytics_empty(client):
+    assert client.get("/api/bowling/analytics").json() == {"games": 0}
+
+
+def test_analytics_by_venue_weekday_and_game_number(client):
+    # 2026-12-01 is a Tuesday, 2026-12-05 a Saturday
+    for day in ("2026-11-03", "2026-11-10", "2026-12-01"):
+        _post(client, day, scores=[200, 180, 160], venue="Strike Zone")
+    _post(client, "2026-12-05", scores=[120, 130, 140], venue="Smaaash")
+    d = client.get("/api/bowling/analytics").json()
+    by = {v["venue"]: v for v in d["by_venue"]}
+    assert by["Strike Zone"]["average"] == 180.0 and by["Strike Zone"]["games"] == 9 and by["Strike Zone"]["sessions"] == 3
+    assert by["Smaaash"]["average"] == 130.0
+    assert [w["day"] for w in d["by_weekday"]] == ["Tuesday", "Saturday"]
+    assert {n["label"]: n["average"] for n in d["by_game_number"]} == {"Game 1": 180.0, "Game 2": 167.5, "Game 3": 155.0}
+    assert d["milestones"]["p200"] == 3 and d["median"] == 170
+    assert sum(b["games"] for b in d["distribution"]) == 12
+    assert len(d["rolling"]) == 3  # 12 games: windows ending at games 10, 11, 12
+
+
+def test_analytics_highlights_need_enough_games(client):
+    _post(client, "2026-12-01", scores=[200, 190], venue="A")
+    _post(client, "2026-12-02", scores=[100, 110], venue="B")
+    assert client.get("/api/bowling/analytics").json()["highlights"] == []
+    for day in ("2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"):
+        _post(client, day, scores=[200, 190], venue="A")
+        _post(client, day, scores=[100, 110], venue="B")
+    notes = client.get("/api/bowling/analytics").json()["highlights"]
+    assert any("at A against" in n and "at B" in n for n in notes)
+
+
+def test_analytics_frame_stats_and_streaks(client):
+    _post(client, "2026-12-01", games=[[10] * 12, [10, 10, 10] + [0] * 14])
+    f = client.get("/api/bowling/analytics").json()["frames"]
+    assert f["games"] == 2 and f["longest_strike_streak"] == 12
+    assert f["turkeys"] == 4 + 1  # 12 in a row = four 3-in-a-rows, plus the one in game 2
+    assert f["by_frame"][0]["strike_rate"] == 1.0 and f["by_frame"][9]["games"] == 2

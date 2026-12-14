@@ -165,3 +165,18 @@ class Bill(Base):
     min_due: Mapped[float | None] = mapped_column(Float)
     due_date: Mapped[date | None] = mapped_column(Date)
     paid_on: Mapped[date | None] = mapped_column(Date)
+
+
+class BowlingGame(Base):
+    """One game of bowling. Scores are typed in (or imported later); a session is the games on one day at one place."""
+
+    __tablename__ = "bowling_games"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    played_on: Mapped[date] = mapped_column(Date, index=True)
+    score: Mapped[int] = mapped_column(Integer)  # 0-300
+    venue: Mapped[str | None] = mapped_column(String(100))
+    note: Mapped[str | None] = mapped_column(String(200))
+    splits: Mapped[str | None] = mapped_column(String(30))  # frames whose first ball left a split, "3,7"
+    rolls: Mapped[str | None] = mapped_column(String(60))  # pins per ball, "10,7,3,...", when typed frame by frame
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

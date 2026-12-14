@@ -1,7 +1,7 @@
 import type { IconName } from "./components/Icon";
 
-export type PageId = "home" | "overview" | "networth" | "transactions" | "cards" | "garage" | "dashboard" | "ask" | "import" | "more";
-export type ModuleId = "finances" | "garage";
+export type PageId = "home" | "overview" | "networth" | "transactions" | "cards" | "garage" | "bowling" | "dashboard" | "ask" | "import" | "more";
+export type ModuleId = "finances" | "garage" | "bowling";
 export type NavItem = { path: string; label: string };
 export type Module = { id: ModuleId; label: string; icon: IconName; pages: NavItem[]; first: string };
 
@@ -24,9 +24,16 @@ export const MODULES: Module[] = [
       { path: "garage/costs", label: "Costs" },
     ],
   },
+  {
+    id: "bowling", label: "Bowling", icon: "bowling", first: "bowling",
+    pages: [
+      { path: "bowling", label: "Overview" },
+      { path: "bowling/games", label: "Games" },
+    ],
+  },
 ];
 
-const PAGE_IDS: PageId[] = ["home", "overview", "networth", "transactions", "cards", "garage", "dashboard", "ask", "import", "more"];
+const PAGE_IDS: PageId[] = ["home", "overview", "networth", "transactions", "cards", "garage", "bowling", "dashboard", "ask", "import", "more"];
 
 export type Route = { page: PageId; sub: string };
 export const readRoute = (): Route => {
@@ -35,7 +42,7 @@ export const readRoute = (): Route => {
 };
 
 /** The side-bar path an open page belongs to: "garage/costs", "overview", ... */
-export const routePath = (r: Route) => (r.page === "garage" && r.sub ? `garage/${r.sub}` : r.page);
+export const routePath = (r: Route) => ((r.page === "garage" || r.page === "bowling") && r.sub ? `${r.page}/${r.sub}` : r.page);
 
 export const moduleOf = (r: Route): Module | null =>
   MODULES.find((m) => m.pages.some((p) => p.path === routePath(r) || p.path === r.page)) ?? null;

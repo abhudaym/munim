@@ -23,6 +23,15 @@ const PATHS: Record<string, ReactElement> = {
       <path d="M3 10h18" />
     </>
   ),
+  bowling: (
+    <>
+      <circle cx="10" cy="14" r="6" />
+      <circle cx="8" cy="12" r="0.8" />
+      <circle cx="11.5" cy="11.5" r="0.8" />
+      <circle cx="9.5" cy="15" r="0.8" />
+      <path d="M17 4c1 0 2 1 2 2.5S18 9 17 9s-2-1-2-2.5S16 4 17 4zM16 9l-.5 3h3L18 9" />
+    </>
+  ),
   car: <path d="M4 16v-4l2-5h12l2 5v4M4 16h16M7 19v-3M17 19v-3" />,
   grid: (
     <>

@@ -28,6 +28,7 @@ export const MODULES: Module[] = [
     id: "bowling", label: "Bowling", icon: "bowling", first: "bowling",
     pages: [
       { path: "bowling", label: "Overview" },
+      { path: "bowling/stats", label: "Analytics" },
       { path: "bowling/games", label: "Games" },
     ],
   },

@@ -315,7 +315,30 @@ export type Bowling = {
   recent: { played_on: string; score: number }[];
   session_list: BowlingSession[];
 };
+export type BowlingAnalytics = {
+  games: number;
+  rolling?: { n: number; played_on: string; average: number }[];
+  distribution?: { label: string; from: number; games: number }[];
+  milestones?: { p150: number; p200: number; p250: number; perfect: number };
+  median?: number;
+  spread?: number | null;
+  by_venue?: {
+    venue: string; games: number; sessions: number; average: number; last10_average: number; high: number; spread: number | null;
+    strike_rate: number | null; spare_rate: number | null; first_ball_average: number | null; detailed_games: number;
+  }[];
+  by_weekday?: { day: string; games: number; average: number; high: number }[];
+  by_game_number?: { n: number; label: string; games: number; average: number }[];
+  form?: { last30_average: number | null; last30_games: number; previous30_average: number | null; previous30_games: number };
+  frames?: {
+    games: number; strike_rate: number | null; spare_rate: number | null; first_ball_average: number | null; open_per_game: number | null;
+    longest_strike_streak: number; turkeys: number;
+    by_frame: { frame: number; games: number; strike_rate: number | null; spare_rate: number | null; first_ball_average: number | null }[];
+  };
+  splits?: { splits: number; made: number };
+  highlights?: string[];
+};
 export const bowling = {
+  analytics: () => request<BowlingAnalytics>("/api/bowling/analytics"),
   get: () => request<Bowling>("/api/bowling"),
   // Goes through the offline queue: you are at the alley when you type these.
   addSession: async (body: { played_on: string; scores?: number[]; games?: number[][]; splits?: number[][]; venue?: string | null }) => {

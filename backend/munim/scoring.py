@@ -139,3 +139,24 @@ def split_results(rolls: list[int], splits: list[int]) -> tuple[int, int]:
     frames = _split(rolls)
     converted = sum(1 for n in splits if len(frames[n - 1]) >= 2 and frames[n - 1][0] + frames[n - 1][1] == 10)
     return len(splits), converted
+
+
+def per_frame(rolls: list[int]) -> list[tuple[int, int | None]]:
+    """(first ball, second ball or None) for each frame, in order. A strike frame has no second ball."""
+    return [(f[0], f[1] if len(f) > 1 and f[0] < 10 else None) for f in _split(rolls)]
+
+
+def strike_flags(rolls: list[int]) -> list[bool]:
+    """For every ball thrown at a full rack, in order: was it a strike? Used for streaks."""
+    flags: list[bool] = []
+    for n, frame in enumerate(_split(rolls)):
+        if n < 9:
+            flags.append(frame[0] == 10)
+            continue
+        t = frame
+        flags.append(t[0] == 10)
+        if len(t) > 1 and t[0] == 10:  # a ball after a strike is at a fresh rack
+            flags.append(t[1] == 10)
+        if len(t) > 2 and ((t[0] == 10 and t[1] == 10) or (t[0] < 10 and t[0] + t[1] == 10)):
+            flags.append(t[2] == 10)
+    return flags

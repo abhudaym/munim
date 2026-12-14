@@ -470,7 +470,7 @@ img.face { padding: 0; display: block; background: var(--raised); }
 .rail a.rail-sub { min-height: 40px; padding-left: 48px; font-size: 15px; }
 .rail-head:focus-visible, .mod-switch:focus-visible, .sheet-row:focus-visible, .home-row:focus-visible, .home-head:focus-visible, .mod-pills a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
-.home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; align-items: start; }
+.home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px; align-items: stretch; }
 .home-card { gap: 4px; }
 .home-head { display: flex; align-items: center; justify-content: space-between; text-decoration: none; margin-bottom: 8px; }
 .home-head h2 { font-size: 20px; font-weight: 600; }
@@ -552,3 +552,25 @@ img.face { padding: 0; display: block; background: var(--raised); }
 .split-ring { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 3px solid currentColor; border-radius: 50%; }
 .key-split[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .key-split:disabled { opacity: 0.25; }
+
+/* ---- home: bigger, living tiles ---- */
+.home-hello { display: grid; gap: 2px; }
+.home-card { padding: 28px; gap: 8px; }
+.home-card .home-rows { margin-top: auto; }
+.hero { display: grid; gap: 4px; margin-top: 4px; }
+.hero-value { font-family: var(--display); font-size: clamp(38px, 4.2vw, 52px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.05; }
+.hero-note { font-size: 15px; }
+.spark { position: relative; margin: 12px 0 8px; }
+.spark svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.spark-line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.spark-fill { fill: color-mix(in srgb, var(--accent) 14%, transparent); stroke: none; }
+.spark-dot { position: absolute; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--card); }
+.spark-empty { display: grid; place-items: center; font-size: 14px; }
+.meter { position: relative; display: block; height: 8px; border-radius: 4px; background: var(--raised); margin-top: 8px; }
+.meter-fill { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--accent); }
+.meter-fill[data-over="true"] { background: var(--warn); }
+.meter-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--text); border-radius: 1px; }
+.home-quick { display: flex; gap: 10px; flex-wrap: wrap; }
+.home-quick .btn { display: inline-flex; align-items: center; gap: 8px; height: 48px; }
+@media (max-width: 900px) { .home-card { padding: 20px; } }
+.home-quick .btn { text-decoration: none; }

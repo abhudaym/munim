@@ -180,3 +180,46 @@ class BowlingGame(Base):
     splits: Mapped[str | None] = mapped_column(String(30))  # frames whose first ball left a split, "3,7"
     rolls: Mapped[str | None] = mapped_column(String(60))  # pins per ball, "10,7,3,...", when typed frame by frame
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class Place(Base):
+    """A spot on the map: a mall, a town, a trailhead. Visits and photos hang off it."""
+
+    __tablename__ = "places"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    lat: Mapped[float] = mapped_column(Float)
+    lng: Mapped[float] = mapped_column(Float)
+    area: Mapped[str | None] = mapped_column(String(160))  # "Gurgaon, Haryana", for display
+    kind: Mapped[str | None] = mapped_column(String(30))  # Mall, Food, Trip... free text
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class Visit(Base):
+    """One time at a place. A place can have many."""
+
+    __tablename__ = "place_visits"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    place_id: Mapped[int] = mapped_column(ForeignKey("places.id"), index=True)
+    visited_on: Mapped[date] = mapped_column(Date, index=True)
+    ended_on: Mapped[date | None] = mapped_column(Date)  # for a trip over several days
+    title: Mapped[str | None] = mapped_column(String(120))
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class PlacePhoto(Base):
+    """A photo from a visit. The files (a ~2000px copy and a thumbnail) live under data/places/."""
+
+    __tablename__ = "place_photos"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    visit_id: Mapped[int] = mapped_column(ForeignKey("place_visits.id"), index=True)
+    width: Mapped[int] = mapped_column(Integer)
+    height: Mapped[int] = mapped_column(Integer)
+    taken_at: Mapped[datetime | None] = mapped_column(DateTime)
+    lat: Mapped[float | None] = mapped_column(Float)  # where the camera says it was
+    lng: Mapped[float | None] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

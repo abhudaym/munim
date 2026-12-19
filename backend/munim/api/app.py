@@ -15,6 +15,7 @@ from munim.api.analyse import router as analyse_router
 from munim.api.bowling import router as bowling_router
 from munim.api.cards import router as cards_router
 from munim.api.networth import router as networth_router
+from munim.api.places import router as places_router
 from munim.api.routes import router
 from munim.db import init_db, make_engine
 from munim.ask import SQLWriter, writer_from_env
@@ -61,6 +62,7 @@ def create_app(
     app.include_router(networth_router)
     app.include_router(cards_router)
     app.include_router(bowling_router)
+    app.include_router(places_router)
     app.include_router(analyse_router)
     app.include_router(insights_router)
 

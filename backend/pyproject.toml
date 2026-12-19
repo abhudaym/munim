@@ -16,6 +16,7 @@ dependencies = [
     "openpyxl>=3.1",
     "anthropic>=0.40",
     "sqlglot>=25",
+    "pillow>=10",
 ]
 
 [project.optional-dependencies]

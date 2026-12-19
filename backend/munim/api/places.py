@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import urllib.parse
@@ -40,6 +41,7 @@ class PlaceIn(BaseModel):
     lng: float = Field(ge=-180, le=180)
     area: str | None = Field(default=None, max_length=160)
     kind: str | None = Field(default=None, max_length=30)
+    parent_id: int | None = None  # the city this place is in
 
 
 class PlacePatch(BaseModel):
@@ -48,6 +50,7 @@ class PlacePatch(BaseModel):
     lng: float | None = Field(default=None, ge=-180, le=180)
     area: str | None = Field(default=None, max_length=160)
     kind: str | None = Field(default=None, max_length=30)
+    parent_id: int | None = None
 
 
 class VisitIn(BaseModel):
@@ -151,7 +154,7 @@ def _place_json(p: Place, visits: list[Visit], photos: dict[int, list[PlacePhoto
     vs = sorted(visits, key=lambda v: (v.visited_on, v.id), reverse=True)
     all_photos = [ph for v in vs for ph in photos.get(v.id, [])]
     return {
-        "id": p.id, "name": p.name, "lat": p.lat, "lng": p.lng, "area": p.area, "kind": p.kind,
+        "id": p.id, "name": p.name, "lat": p.lat, "lng": p.lng, "area": p.area, "kind": p.kind, "parent_id": p.parent_id,
         "visits": len(vs), "photos": len(all_photos),
         "first_visit": vs[-1].visited_on if vs else None, "last_visit": vs[0].visited_on if vs else None,
         "years": sorted({v.visited_on.year for v in vs}, reverse=True),
@@ -168,6 +171,19 @@ def list_places(session: Session = Depends(get_session)) -> dict:
         by_place[v.place_id].append(v)
     photos = _photos_by_visit(session, [v.id for v in visits])
     items = [_place_json(p, by_place[p.id], photos) for p in places]
+    # A city with no photos of its own borrows a cover from the places inside it, and counts them.
+    by_id = {i["id"]: i for i in items}
+    for i in items:
+        i["children"] = 0
+    for i in items:
+        parent = by_id.get(i["parent_id"]) if i["parent_id"] else None
+        if parent:
+            parent["children"] += 1
+            parent.setdefault("inside_visits", 0)
+            parent["inside_visits"] += i["visits"]
+            parent["inside_photos"] = parent.get("inside_photos", 0) + i["photos"]
+            if parent["cover"] is None and i["cover"] is not None:
+                parent["cover"] = i["cover"]
     return {
         "places": items,
         "totals": {
@@ -224,9 +240,49 @@ async def read_exif(file: UploadFile = File(...)) -> dict:
     return {"taken_at": taken.isoformat() if taken else None, "lat": lat, "lng": lng}
 
 
+def _check_parent(session: Session, place_id: int | None, parent_id: int | None) -> None:
+    """A place can sit in a city; a city cannot sit in another one, so there are only two levels."""
+    if parent_id is None:
+        return
+    parent = session.get(Place, parent_id)
+    if parent is None:
+        raise HTTPException(422, "That city does not exist.")
+    if parent.parent_id is not None:
+        raise HTTPException(422, "That place is itself inside a city. Pick the city.")
+    if place_id is not None:
+        if parent_id == place_id:
+            raise HTTPException(422, "A place cannot be inside itself.")
+        if session.scalar(select(Place.id).where(Place.parent_id == place_id)):
+            raise HTTPException(422, "This place has places inside it, so it cannot be inside another.")
+
+
+@router.get("/reverse")
+def reverse(lat: float, lng: float) -> dict:
+    """What is at this spot, for naming a group of photos. Needs the internet."""
+    try:
+        found = _reverse(round(lat, 4), round(lng, 4))
+    except Exception:
+        raise HTTPException(502, "The map's name lookup is not reachable right now.") from None
+    return {"name": found[0], "area": found[1], "label": found[2]}
+
+
+@lru_cache(maxsize=256)
+def _reverse(lat: float, lng: float) -> tuple[str, str, str]:
+    params = urllib.parse.urlencode({"lat": lat, "lon": lng, "format": "jsonv2", "zoom": 18, "addressdetails": 1})
+    req = urllib.request.Request(f"{GEOCODER.replace('/search', '/reverse')}?{params}", headers={"User-Agent": "Munim/1.0 (personal, local)"})
+    with urllib.request.urlopen(req, timeout=8) as r:  # noqa: S310 - fixed https host
+        d = json.load(r)
+    a = d.get("address") or {}
+    city = a.get("city") or a.get("town") or a.get("village") or a.get("suburb") or a.get("county") or ""
+    area = ", ".join(x for x in (city, a.get("state")) if x)
+    name = d.get("name") or a.get("road") or city or str(d.get("display_name", "")).split(",")[0]
+    return str(name), area, str(d.get("display_name", ""))
+
+
 @router.post("", status_code=201)
 def add_place(body: PlaceIn, session: Session = Depends(get_session)) -> dict:
-    place = Place(name=body.name.strip(), lat=body.lat, lng=body.lng, area=_clean(body.area), kind=_clean(body.kind))
+    _check_parent(session, None, body.parent_id)
+    place = Place(name=body.name.strip(), lat=body.lat, lng=body.lng, area=_clean(body.area), kind=_clean(body.kind), parent_id=body.parent_id)
     session.add(place)
     session.commit()
     return _place_json(place, [], {})
@@ -240,6 +296,19 @@ def get_place(place_id: int, session: Session = Depends(get_session)) -> dict:
     visits = list(session.scalars(select(Visit).where(Visit.place_id == place_id)))
     photos = _photos_by_visit(session, [v.id for v in visits])
     out = _place_json(place, visits, photos)
+    kids = list(session.scalars(select(Place).where(Place.parent_id == place_id).order_by(Place.name)))
+    if kids:
+        kid_visits = list(session.scalars(select(Visit).where(Visit.place_id.in_([k.id for k in kids]))))
+        kid_photos = _photos_by_visit(session, [v.id for v in kid_visits])
+        out["children"] = [_place_json(k, [v for v in kid_visits if v.place_id == k.id], kid_photos) for k in kids]
+        if out["cover"] is None:
+            out["cover"] = next((c["cover"] for c in out["children"] if c["cover"]), None)
+    else:
+        out["children"] = []
+    out["parent"] = None
+    if place.parent_id:
+        par = session.get(Place, place.parent_id)
+        out["parent"] = {"id": par.id, "name": par.name} if par else None
     out["visit_list"] = [_visit_json(v, photos.get(v.id, [])) for v in sorted(visits, key=lambda v: (v.visited_on, v.id), reverse=True)]
     return out
 
@@ -250,6 +319,9 @@ def edit_place(place_id: int, body: PlacePatch, session: Session = Depends(get_s
     if place is None:
         raise HTTPException(404, "No such place.")
     data = body.model_dump(exclude_unset=True)
+    if "parent_id" in data:
+        _check_parent(session, place_id, data["parent_id"])
+        place.parent_id = data["parent_id"]
     for key in ("name", "lat", "lng"):
         if data.get(key) is not None:
             setattr(place, key, data[key].strip() if key == "name" else data[key])
@@ -272,6 +344,9 @@ def delete_place(place_id: int, session: Session = Depends(get_session), data_di
     place = session.get(Place, place_id)
     if place is None:
         raise HTTPException(404, "No such place.")
+    for kid in session.scalars(select(Place).where(Place.parent_id == place_id)):  # places inside a deleted city stay, just on their own
+        kid.parent_id = None
+    session.flush()
     vids = list(session.scalars(select(Visit.id).where(Visit.place_id == place_id)))
     pids = list(session.scalars(select(PlacePhoto.id).where(PlacePhoto.visit_id.in_(vids)))) if vids else []
     # Children first, one flush per level: there are no relationships to order the deletes for us.
@@ -353,14 +428,16 @@ async def add_photos(
     # Read and check every photo first, so one bad file does not leave half an upload behind.
     prepared = []
     for f in files:
-        img = _open(await f.read())
+        raw = await f.read()
+        img = _open(raw)
+        sha = hashlib.sha256(raw).hexdigest()
         taken, lat, lng = _exif(img)
         full, size = _jpeg(img, FULL_SIDE, 85)
         thumb, _ = _jpeg(img, THUMB_SIDE, 78)
-        prepared.append((full, thumb, size, taken, lat, lng))
+        prepared.append((full, thumb, size, taken, lat, lng, sha))
     added = []
-    for full, thumb, size, taken, lat, lng in prepared:
-        row = PlacePhoto(visit_id=visit_id, width=size[0], height=size[1], taken_at=taken, lat=lat, lng=lng)
+    for full, thumb, size, taken, lat, lng, sha in prepared:
+        row = PlacePhoto(visit_id=visit_id, width=size[0], height=size[1], taken_at=taken, lat=lat, lng=lng, sha=sha)
         session.add(row)
         session.flush()
         a, b = _files(data_dir, row.id)

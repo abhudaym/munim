@@ -192,7 +192,8 @@ class Place(Base):
     lat: Mapped[float] = mapped_column(Float)
     lng: Mapped[float] = mapped_column(Float)
     area: Mapped[str | None] = mapped_column(String(160))  # "Gurgaon, Haryana", for display
-    kind: Mapped[str | None] = mapped_column(String(30))  # Mall, Food, Trip... free text
+    kind: Mapped[str | None] = mapped_column(String(30))  # Mall, Food, Trip, City... free text
+    parent_id: Mapped[int | None] = mapped_column(ForeignKey("places.id"), index=True)  # the city this place sits in
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
@@ -222,4 +223,32 @@ class PlacePhoto(Base):
     taken_at: Mapped[datetime | None] = mapped_column(DateTime)
     lat: Mapped[float | None] = mapped_column(Float)  # where the camera says it was
     lng: Mapped[float | None] = mapped_column(Float)
+    sha: Mapped[str | None] = mapped_column(String(64), index=True)  # of the original file, so the same photo is not added twice
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class InboxPhoto(Base):
+    """A photo that arrived (from the inbox folder, a zip or an upload) and is waiting to be put on a place."""
+
+    __tablename__ = "place_inbox"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    sha: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    width: Mapped[int] = mapped_column(Integer)
+    height: Mapped[int] = mapped_column(Integer)
+    taken_at: Mapped[datetime | None] = mapped_column(DateTime, index=True)
+    lat: Mapped[float | None] = mapped_column(Float)
+    lng: Mapped[float | None] = mapped_column(Float)
+    discarded: Mapped[bool] = mapped_column(default=False)  # kept as a tombstone so a rescan does not bring it back
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class InboxFile(Base):
+    """A file in the inbox folder that has been read already, so a rescan skips it unless it changed."""
+
+    __tablename__ = "place_inbox_files"
+
+    path: Mapped[str] = mapped_column(String(1000), primary_key=True)
+    size: Mapped[int] = mapped_column(Integer)
+    mtime_ns: Mapped[int] = mapped_column(Integer)

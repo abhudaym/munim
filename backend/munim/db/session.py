@@ -43,6 +43,13 @@ def _migrate(conn) -> None:
     if game_columns and "splits" not in game_columns:
         conn.exec_driver_sql("ALTER TABLE bowling_games ADD COLUMN splits VARCHAR(30)")
 
+    place_columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(places)")}
+    if place_columns and "parent_id" not in place_columns:
+        conn.exec_driver_sql("ALTER TABLE places ADD COLUMN parent_id INTEGER REFERENCES places(id)")
+    photo_columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(place_photos)")}
+    if photo_columns and "sha" not in photo_columns:
+        conn.exec_driver_sql("ALTER TABLE place_photos ADD COLUMN sha VARCHAR(64)")
+
 
 def init_db(engine: Engine) -> None:
     Base.metadata.create_all(engine)

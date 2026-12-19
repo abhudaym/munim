@@ -37,10 +37,16 @@ const readClosed = (): string[] => {
   try { return JSON.parse(localStorage.getItem(RAIL_KEY) || "[]"); } catch { return []; }
 };
 
+const MINI_KEY = "munim.rail-mini";
+const readMini = (): boolean | null => {
+  try { const v = localStorage.getItem(MINI_KEY); return v === "1" ? true : v === "0" ? false : null; } catch { return null; }
+};
+
 export default function App() {
   const [route, setRoute] = useState<Route>(readRoute);
   const page = route.page;
   const [closed, setClosed] = useState<string[]>(readClosed);
+  const [miniPref, setMiniPref] = useState<boolean | null>(readMini);
   const [sheet, setSheet] = useState(false);
   const [typed, setTyped] = useState("");
   const [seed, setSeed] = useState<{ text: string; n: number }>({ text: "", n: 0 });
@@ -76,6 +82,13 @@ export default function App() {
     setClosed(next);
     try { localStorage.setItem(RAIL_KEY, JSON.stringify(next)); } catch { /* ignore */ }
   };
+  const focus = page === "places" && route.sub !== "timeline";
+  // The map page starts with the small rail; anywhere else it starts wide. Once you press the button, your choice holds on every page.
+  const mini = miniPref ?? focus;
+  const flip = () => {
+    setMiniPref(!mini);
+    try { localStorage.setItem(MINI_KEY, mini ? "0" : "1"); } catch { /* ignore */ }
+  };
   const top = (id: PageId, label: string, icon: IconName) => (
     <a href={`#${id}`} aria-current={page === id ? "page" : undefined}>
       <Icon name={icon} />
@@ -83,9 +96,14 @@ export default function App() {
     </a>
   );
   return (
-    <div className="app" data-focus={page === "places" && route.sub !== "timeline" ? "true" : undefined}>
+    <div className="app" data-focus={focus ? "true" : undefined} data-rail={mini ? "mini" : "full"}>
       <aside className="rail">
-        <div className="brand"><span className="brand-full">Munim</span><span className="brand-short">m.</span></div>
+        <div className="rail-top">
+          <div className="brand"><span className="brand-full">Munim</span><span className="brand-short">m.</span></div>
+          <button type="button" className="rail-toggle" aria-label={mini ? "Expand the menu" : "Collapse the menu"} title={mini ? "Expand the menu" : "Collapse the menu"} aria-expanded={!mini} onClick={flip}>
+            <Icon name="sidebar" size={20} />
+          </button>
+        </div>
         <nav aria-label="Main">
           {top("home", "Home", "home")}
           {top("ask", "Ask", "ask")}

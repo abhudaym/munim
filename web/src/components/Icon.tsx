@@ -1,6 +1,12 @@
 import type { ReactElement } from "react";
 
 const PATHS: Record<string, ReactElement> = {
+  sidebar: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="3" />
+      <path d="M9 4v16" />
+    </>
+  ),
   home: <path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
   worth: (
     <>

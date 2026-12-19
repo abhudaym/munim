@@ -46,11 +46,13 @@ export function Scorecard({ rolls, splits = [], onToggleSplit }: { rolls: number
 
 /** Games typed ball by ball. `games` holds every finished game; `current` is the one on the lane. */
 export default function FrameEntry({
-  games, current, onChange,
+  games, current, onChange, single = false,
 }: {
   games: Game[];
   current: Game;
   onChange: (games: Game[], current: Game) => void;
+  /** Editing one game: no "Next game" button. */
+  single?: boolean;
 }) {
   const rolls = current.rolls;
   const pins = standing(rolls);
@@ -105,7 +107,7 @@ export default function FrameEntry({
           </div>
           <div className="muted">The circled key marks the last ball as a split. You can also tap a frame on the card.</div>
         </>
-      ) : (
+      ) : single ? null : (
         <button type="button" className="btn" onClick={() => onChange([...games, current], emptyGame())}>Next game</button>
       )}
       <div className="row" style={{ gap: 8 }}>

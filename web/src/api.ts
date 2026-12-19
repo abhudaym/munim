@@ -345,7 +345,7 @@ export const bowling = {
     const r = await mutate<{ added: number }>("POST", "/api/bowling/sessions", body);
     return r.queued ? null : r.data;
   },
-  editGame: (id: number, body: { score?: number; played_on?: string; venue?: string | null }) =>
+  editGame: (id: number, body: { score?: number; played_on?: string; venue?: string | null; rolls?: number[]; splits?: number[] }) =>
     request<{ id: number }>(`/api/bowling/games/${id}`, send("PATCH", body)),
   removeGame: (id: number) => gone(`/api/bowling/games/${id}`),
 };

@@ -183,3 +183,41 @@ def test_analytics_frame_stats_and_streaks(client):
     assert f["games"] == 2 and f["longest_strike_streak"] == 12
     assert f["turkeys"] == 4 + 1  # 12 in a row = four 3-in-a-rows, plus the one in game 2
     assert f["by_frame"][0]["strike_rate"] == 1.0 and f["by_frame"][9]["games"] == 2
+
+
+def _one_frame_game(client, rolls, splits=None):
+    client.post("/api/bowling/sessions", json={"played_on": "2026-12-01", "games": [rolls], "splits": [splits or []], "venue": "A"})
+    g = client.get("/api/bowling").json()["session_list"][0]
+    return g["ids"][0]
+
+
+def test_retyping_balls_rescores_and_keeps_valid_splits(client):
+    gid = _one_frame_game(client, [10] * 12)  # 300
+    r = client.patch(f"/api/bowling/games/{gid}", json={"rolls": [0] * 20, "splits": []})
+    assert r.status_code == 200 and r.json()["score"] == 0
+    g = client.get("/api/bowling").json()["session_list"][0]
+    assert g["scores"] == [0] and g["rolls"][0] == [0] * 20
+
+
+def test_retyping_balls_rejects_bad_balls_and_leaves_game_alone(client):
+    gid = _one_frame_game(client, [10] * 12)
+    assert client.patch(f"/api/bowling/games/{gid}", json={"rolls": [11, 0]}).status_code == 422
+    assert client.patch(f"/api/bowling/games/{gid}", json={"rolls": [5, 5]}).status_code == 422  # unfinished game
+    assert client.get("/api/bowling").json()["high"] == 300
+
+
+def test_changing_only_splits_on_a_frame_game(client):
+    rolls = [7, 2] * 10
+    gid = _one_frame_game(client, rolls)
+    assert client.patch(f"/api/bowling/games/{gid}", json={"splits": [3]}).status_code == 200
+    assert client.get("/api/bowling").json()["session_list"][0]["splits"][0] == [3]
+    assert client.patch(f"/api/bowling/games/{gid}", json={"splits": [11]}).status_code == 422
+
+
+def test_editing_date_and_note_but_not_into_the_future(client):
+    _add(client, scores=[150])
+    gid = client.get("/api/bowling").json()["session_list"][0]["ids"][0]
+    assert client.patch(f"/api/bowling/games/{gid}", json={"played_on": "2026-11-20", "venue": "New", "note": "league"}).status_code == 200
+    d = client.get("/api/bowling").json()["session_list"][0]
+    assert d["played_on"] == "2026-11-20" and d["venue"] == "New"
+    assert client.patch(f"/api/bowling/games/{gid}", json={"played_on": "2999-01-01"}).status_code == 422

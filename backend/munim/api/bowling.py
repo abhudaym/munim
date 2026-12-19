@@ -34,6 +34,8 @@ class GamePatch(BaseModel):
     played_on: date | None = None
     venue: str | None = Field(default=None, max_length=100)
     note: str | None = Field(default=None, max_length=200)
+    rolls: list[int] | None = None  # retyped balls: the score is worked out again from these
+    splits: list[int] | None = None
 
 
 def _avg(values: list[int]) -> float | None:
@@ -370,11 +372,29 @@ def edit_game(game_id: int, body: GamePatch, session: Session = Depends(get_sess
     if game is None:
         raise HTTPException(404, "No such game.")
     data = body.model_dump(exclude_unset=True)
+    if data.get("rolls") is not None:
+        try:
+            marked = check_splits(data["rolls"], data.get("splits") or [])
+            score = game_score(data["rolls"])
+        except BadRolls as e:
+            raise HTTPException(422, str(e)) from None
+        game.rolls = ",".join(str(r) for r in data["rolls"])
+        game.splits = ",".join(str(m) for m in marked) or None
+        game.score = score
+    elif "splits" in data and game.rolls:
+        rolls = [int(r) for r in game.rolls.split(",")]
+        try:
+            marked = check_splits(rolls, data["splits"] or [])
+        except BadRolls as e:
+            raise HTTPException(422, str(e)) from None
+        game.splits = ",".join(str(m) for m in marked) or None
     if data.get("score") is not None and game.rolls:
         raise HTTPException(422, "This game was typed frame by frame, so its score follows from the balls. Delete it and add it again to change it.")
     if data.get("score") is not None:
         game.score = data["score"]
     if data.get("played_on") is not None:
+        if data["played_on"] > date.today():
+            raise HTTPException(422, "That date is in the future.")
         game.played_on = data["played_on"]
     if "venue" in data:
         game.venue = _clean(data["venue"])

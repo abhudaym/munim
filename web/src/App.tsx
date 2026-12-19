@@ -113,7 +113,7 @@ export default function App() {
             const open = mod?.id === m.id || !closed.includes(m.id);
             return (
               <div key={m.id} className="rail-group">
-                <button type="button" className="rail-head" aria-expanded={open} onClick={() => toggle(m.id)}>
+                <button type="button" className="rail-head" aria-expanded={open} onClick={() => (mini ? (window.location.hash = m.pages[0].path) : toggle(m.id))} title={mini ? m.label : undefined}>
                   <Icon name={m.icon} />
                   <span>{m.label}</span>
                   <span className="rail-caret" data-open={open}><Icon name="down" size={16} /></span>

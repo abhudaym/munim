@@ -1,9 +1,9 @@
 import { FormEvent, useEffect, useState } from "react";
-import { Bowling as BowlingData, bowling } from "../api";
+import { BowlingSession, Bowling as BowlingData, bowling } from "../api";
 import { TimeChart } from "../components/Chart";
-import FrameEntry, { Game, Scorecard, emptyGame } from "../components/FrameEntry";
+import FrameEntry, { Game, emptyGame } from "../components/FrameEntry";
 import { fmtDay, monthLabel } from "../format";
-import { isComplete } from "../scoring";
+import { finalScore, isComplete } from "../scoring";
 
 export type BowlingView = "overview" | "games";
 const TITLES: Record<BowlingView, string> = { overview: "Bowling", games: "Games" };
@@ -85,26 +85,88 @@ function AddSession({ venues, onSaved }: { venues: string[]; onSaved: () => void
   );
 }
 
+function FrameEditor({ id, rolls, splits, onClose, onChanged }: { id: number; rolls: number[]; splits: number[]; onClose: () => void; onChanged: () => void }) {
+  const [game, setGame] = useState<Game>({ rolls, splits });
+  const [err, setErr] = useState("");
+  const done = isComplete(game.rolls);
+  const changed = game.rolls.join() !== rolls.join() || game.splits.join() !== splits.join();
+  const save = async () => {
+    try { await bowling.editGame(id, { rolls: game.rolls, splits: game.splits }); onClose(); onChanged(); } catch (e) { setErr((e as Error).message); }
+  };
+  const del = async () => {
+    if (!window.confirm("Delete this game?")) return;
+    try { await bowling.removeGame(id); onChanged(); } catch (e) { setErr((e as Error).message); }
+  };
+  return (
+    <div className="chip-card">
+      <div className="muted">To fix a ball, undo back to it and type the rest again. Tap a frame to mark or clear a split.</div>
+      <FrameEntry single games={[]} current={game} onChange={(_, c) => { setGame(c); setErr(""); }} />
+      <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <button type="button" className="btn primary" disabled={!done || !changed} onClick={() => void save()}>
+          {done ? `Save, score ${finalScore(game.rolls)}` : "Finish the game to save"}
+        </button>
+        <button type="button" className="btn" onClick={onClose}>Cancel</button>
+        <button type="button" className="btn danger" onClick={() => void del()}>Delete game</button>
+        {err && <span style={{ color: "var(--bad)" }}>{err}</span>}
+      </div>
+    </div>
+  );
+}
+
+function SessionEdit({ ids, day, venue, venues, onClose, onChanged }: { ids: number[]; day: string; venue: string | null; venues: string[]; onClose: () => void; onChanged: () => void }) {
+  const [d, setD] = useState(day);
+  const [v, setV] = useState(venue ?? "");
+  const [err, setErr] = useState("");
+  const save = async () => {
+    try {
+      for (const id of ids) await bowling.editGame(id, { played_on: d, venue: v.trim() || null });
+      onClose(); onChanged();
+    } catch (e) { setErr((e as Error).message); }
+  };
+  return (
+    <div className="bowl-form" style={{ width: "100%", marginTop: 8 }}>
+      <label className="field">Date<input type="date" value={d} max={today()} onChange={(e) => setD(e.target.value)} /></label>
+      <label className="field">
+        Where
+        <input type="text" list="bowl-venues-edit" value={v} onChange={(e) => setV(e.target.value)} />
+        <datalist id="bowl-venues-edit">{venues.map((x) => <option key={x} value={x} />)}</datalist>
+      </label>
+      <div className="row" style={{ gap: 8, alignItems: "center" }}>
+        <button type="button" className="btn primary" disabled={!d} onClick={() => void save()}>Save</button>
+        <button type="button" className="btn" onClick={onClose}>Cancel</button>
+        {err && <span style={{ color: "var(--bad)" }}>{err}</span>}
+      </div>
+    </div>
+  );
+}
+
+function SessionRow({ s, venues, onChanged }: { s: BowlingSession; venues: string[]; onChanged: () => void }) {
+  const [editing, setEditing] = useState(false);
+  return (
+    <div className="bowl-session">
+      <div>
+        <div className="list-title">{fmtDay(s.played_on)}</div>
+        <div className="muted">{s.venue ?? "No place"} · {s.scores.length} game{s.scores.length === 1 ? "" : "s"} · avg {s.average}</div>
+        {!editing && <button type="button" className="btn" style={{ marginTop: 6 }} onClick={() => setEditing(true)}>Change date or place</button>}
+      </div>
+      <div className="chips">
+        {s.ids.map((id, i) => <Chip key={id} id={id} score={s.scores[i]} rolls={s.rolls[i]} splits={s.splits[i]} onChanged={onChanged} />)}
+      </div>
+      {editing && <SessionEdit ids={s.ids} day={s.played_on} venue={s.venue} venues={venues} onClose={() => setEditing(false)} onChanged={onChanged} />}
+    </div>
+  );
+}
+
 function Chip({ id, score, rolls, splits, onChanged }: { id: number; score: number; rolls: number[] | null; splits: number[]; onChanged: () => void }) {
   const [editing, setEditing] = useState(false);
   const [val, setVal] = useState(String(score));
   const [err, setErr] = useState("");
   if (editing && rolls) {
-    const del = async () => { try { await bowling.removeGame(id); onChanged(); } catch (e) { setErr((e as Error).message); } };
-    return (
-      <div className="chip-card">
-        <Scorecard rolls={rolls} splits={splits} />
-        <div className="row" style={{ gap: 8, alignItems: "center" }}>
-          <button type="button" className="btn danger" onClick={() => void del()}>Delete game</button>
-          <button type="button" className="btn" onClick={() => setEditing(false)}>Close</button>
-          {err && <span style={{ color: "var(--bad)" }}>{err}</span>}
-        </div>
-      </div>
-    );
+    return <FrameEditor id={id} rolls={rolls} splits={splits} onClose={() => setEditing(false)} onChanged={onChanged} />;
   }
   if (!editing)
     return (
-      <button type="button" className="chip" title={rolls ? "See the score card" : "Edit this score"} onClick={() => { setVal(String(score)); setErr(""); setEditing(true); }}>
+      <button type="button" className="chip" title={rolls ? "Open the score card to fix it" : "Edit this score"} onClick={() => { setVal(String(score)); setErr(""); setEditing(true); }}>
         {score}
       </button>
     );
@@ -238,17 +300,7 @@ export default function Bowling({ view }: { view: BowlingView }) {
       {view === "games" && (
         <div className="card">
           {data.session_list.length === 0 && <div className="muted">No games yet. Add a session on the Overview page.</div>}
-          {data.session_list.map((s) => (
-            <div className="bowl-session" key={`${s.played_on}${s.venue}`}>
-              <div>
-                <div className="list-title">{fmtDay(s.played_on)}</div>
-                <div className="muted">{s.venue ?? "No place"} · {s.scores.length} game{s.scores.length === 1 ? "" : "s"} · avg {s.average}</div>
-              </div>
-              <div className="chips">
-                {s.ids.map((id, i) => <Chip key={id} id={id} score={s.scores[i]} rolls={s.rolls[i]} splits={s.splits[i]} onChanged={load} />)}
-              </div>
-            </div>
-          ))}
+          {data.session_list.map((s) => <SessionRow key={`${s.played_on}${s.venue}`} s={s} venues={venues} onChanged={load} />)}
         </div>
       )}
     </>

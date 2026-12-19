@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useState } from "react";
-import { Bowling, Card, GarageData, MonthInsight, NetWorth, bowling, cards, insights, worth } from "../api";
+import { Bowling, Card, GarageData, MonthInsight, NetWorth, PlacesData, TimelineVisit, bowling, cards, insights, places, worth } from "../api";
 import Icon, { IconName } from "../components/Icon";
+import Photo from "../components/Photo";
 import Sparkline from "../components/Sparkline";
 import { readDismissed } from "../components/ThisMonth";
 import { fmtDay, inr, num } from "../format";
@@ -37,7 +38,7 @@ function Row({ icon, title, sub, value, href, extra }: { icon: IconName; title: 
   );
 }
 
-function Tile({ title, href, label, value, note, chart, children }: { title: string; href: string; label: string; value: ReactNode; note?: ReactNode; chart: ReactNode; children: ReactNode }) {
+function Tile({ title, href, label, value, note, chart, children }: { title: string; href: string; label: string; value: ReactNode; note?: ReactNode; chart?: ReactNode; children: ReactNode }) {
   return (
     <section className="card home-card">
       <a className="home-head" href={href}>
@@ -61,6 +62,8 @@ export default function Home() {
   const bills = useLoad<Card[]>(cards.list);
   const car = useLoad<GarageData>(insights.garage);
   const bowl = useLoad<Bowling>(bowling.get);
+  const pl = useLoad<PlacesData>(places.get);
+  const plTime = useLoad<TimelineVisit[]>(places.timeline);
 
   const flag = month.data?.flags.find((f) => !readDismissed().includes(f.key));
   const history = nw.data?.history ?? [];
@@ -144,10 +147,27 @@ export default function Home() {
               sub={`${fmtDay(last.played_on)} · ${last.scores.length} game${last.scores.length === 1 ? "" : "s"}${last.scores.length <= 4 ? ` (${last.scores.join(", ")})` : ""} · average`} />
           )}
         </Tile>
+
+        <Tile
+          title="Places" href="#places" label="Places you have been"
+          value={pl.data ? (pl.data.totals.places === 0 ? "–" : pl.data.totals.places) : pl.failed ? "–" : "…"}
+          note={pl.data && pl.data.totals.places > 0 ? <span className="muted">{pl.data.totals.visits} visit{pl.data.totals.visits === 1 ? "" : "s"} · {pl.data.totals.photos} photo{pl.data.totals.photos === 1 ? "" : "s"}</span> : undefined}
+          chart={
+            <div className="home-photos" aria-label="Recent photos">
+              {(plTime.data ?? []).filter((v) => v.cover).slice(0, 4).map((v) => <a key={v.id} href={`#places/${v.place_id}`}><Photo src={v.cover!.thumb} className="home-photo" /></a>)}
+            </div>
+          }
+        >
+          {pl.data && pl.data.totals.places === 0 && <Row icon="pin" title="Nothing on the map yet" href="#places" value="Add" sub="add a place you have been to" />}
+          {plTime.data?.[0] && (
+            <Row icon="pin" title={plTime.data[0].place} href={`#places/${plTime.data[0].place_id}`} value={fmtDay(plTime.data[0].visited_on)} sub="latest visit" />
+          )}
+        </Tile>
       </div>
 
       <div className="home-quick" aria-label="Quick actions">
         <a className="btn" href="#bowling"><Icon name="bowling" size={18} /> Add bowling scores</a>
+        <a className="btn" href="#places"><Icon name="pin" size={18} /> Add a place</a>
         <a className="btn" href="#networth"><Icon name="worth" size={18} /> Record net worth</a>
         <a className="btn" href="#import"><Icon name="import" size={18} /> Import</a>
       </div>

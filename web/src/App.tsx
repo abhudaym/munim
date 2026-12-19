@@ -2,6 +2,8 @@ import { FormEvent, useEffect, useState } from "react";
 import { api, ImportRecord } from "./api";
 import Bowling from "./pages/Bowling";
 import BowlingStats from "./pages/BowlingStats";
+import Places from "./pages/Places";
+import PlacesTimeline from "./pages/PlacesTimeline";
 import Home from "./pages/Home";
 import Overview from "./pages/Overview";
 import NetWorth from "./pages/NetWorth";
@@ -27,8 +29,7 @@ const TABS = [
   { id: "overview", label: "Money", icon: "worth" },
   { id: "garage", label: "Garage", icon: "car" },
   { id: "bowling", label: "Bowling", icon: "bowling" },
-  { id: "ask", label: "Ask", icon: "ask" },
-  { id: "more", label: "More", icon: "more" },
+  { id: "places", label: "Places", icon: "pin" },
 ] as const;
 
 const RAIL_KEY = "munim.rail-closed";
@@ -82,9 +83,9 @@ export default function App() {
     </a>
   );
   return (
-    <div className="app">
+    <div className="app" data-focus={page === "places" && route.sub !== "timeline" ? "true" : undefined}>
       <aside className="rail">
-        <div className="brand">Munim</div>
+        <div className="brand"><span className="brand-full">Munim</span><span className="brand-short">m.</span></div>
         <nav aria-label="Main">
           {top("home", "Home", "home")}
           {top("ask", "Ask", "ask")}
@@ -141,6 +142,9 @@ export default function App() {
             <button type="button" className="icon-circle" aria-pressed={hidden} aria-label={hideLabel} title={hideLabel} onClick={() => setHidden(!hidden)}>
               <Icon name={hidden ? "eye-off" : "eye"} />
             </button>
+            <a className="icon-circle ask-phone" href="#ask" aria-label="Ask" title="Ask">
+              <Icon name="search" size={22} />
+            </a>
             <a className="icon-circle phone-only" href="#import" aria-label="Import" title="Import">
               <Icon name="import" size={22} />
             </a>
@@ -163,6 +167,7 @@ export default function App() {
           {page === "cards" && <Cards />}
           {page === "garage" && <Garage view={route.sub === "service" ? "service" : route.sub === "costs" ? "costs" : "overview"} />}
           {page === "bowling" && (route.sub === "stats" ? <BowlingStats /> : <Bowling view={route.sub === "games" ? "games" : "overview"} />)}
+          {page === "places" && (route.sub === "timeline" ? <PlacesTimeline /> : <Places openId={/^\d+$/.test(route.sub) ? Number(route.sub) : null} />)}
           {page === "dashboard" && <Dashboard />}
           {page === "ask" && <Ask seed={seed} />}
           {page === "transactions" && <Transactions />}
@@ -189,12 +194,19 @@ export default function App() {
                 {mod?.id === m.id && <Icon name="check" size={22} />}
               </a>
             ))}
+            {([["ask", "ask", "Ask", "questions about your money"], ["dashboard", "grid", "Dashboard", "your pinned answers"], ["import", "import", "Import", "Money Manager export"]] as const).map(([id, icon, label, sub]) => (
+              <a key={id} className="sheet-row" href={`#${id}`} aria-current={page === id ? "page" : undefined}>
+                <Icon name={icon} size={26} />
+                <span className="list-text"><span className="list-title">{label}</span><span className="muted">{sub}</span></span>
+                {page === id && <Icon name="check" size={22} />}
+              </a>
+            ))}
           </div>
         </div>
       )}
       <nav className="tabbar" aria-label="Main">
         {TABS.map((t) => {
-          const on = t.id === "more" ? ["more", "dashboard", "import"].includes(page) : t.id === "overview" ? mod?.id === "finances" : t.id === "garage" ? mod?.id === "garage" : t.id === "bowling" ? mod?.id === "bowling" : page === t.id;
+          const on = t.id === "overview" ? mod?.id === "finances" : t.id === "garage" ? mod?.id === "garage" : t.id === "bowling" ? mod?.id === "bowling" : t.id === "places" ? mod?.id === "places" : page === t.id;
           return (
             <a key={t.id} href={`#${t.id}`} aria-current={on ? "page" : undefined}>
               <Icon name={t.icon} />

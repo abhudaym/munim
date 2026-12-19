@@ -442,3 +442,43 @@ export const insights = {
   trends: () => request<Trends>("/api/insights/trends"),
   garage: () => request<GarageData>("/api/insights/garage"),
 };
+
+export type PlacePhoto = { id: number; width: number; height: number; taken_at: string | null; has_location: boolean; thumb: string; full: string };
+export type PlaceVisit = { id: number; place_id: number; visited_on: string; ended_on: string | null; title: string | null; notes: string | null; photos: PlacePhoto[] };
+export type PlaceItem = {
+  id: number; name: string; lat: number; lng: number; area: string | null; kind: string | null;
+  visits: number; photos: number; first_visit: string | null; last_visit: string | null; years: number[]; cover: PlacePhoto | null;
+};
+export type PlaceDetail = PlaceItem & { visit_list: PlaceVisit[] };
+export type PlacesData = { places: PlaceItem[]; totals: { places: number; visits: number; photos: number; areas: number } };
+export type TimelineVisit = {
+  id: number; place_id: number; place: string; area: string | null; kind: string | null; visited_on: string; ended_on: string | null;
+  title: string | null; notes: string | null; photos: number; cover: PlacePhoto | null;
+};
+export type PlaceHit = { name: string; label: string; lat: number; lng: number; type: string };
+export const places = {
+  get: () => request<PlacesData>("/api/places"),
+  one: (id: number) => request<PlaceDetail>(`/api/places/${id}`),
+  timeline: () => request<TimelineVisit[]>("/api/places/timeline"),
+  search: (q: string) => request<PlaceHit[]>(`/api/places/search?q=${encodeURIComponent(q)}`),
+  add: (body: { name: string; lat: number; lng: number; area?: string | null; kind?: string | null }) => request<PlaceItem>("/api/places", send("POST", body)),
+  edit: (id: number, body: { name?: string; kind?: string | null; area?: string | null }) => request<{ id: number }>(`/api/places/${id}`, send("PATCH", body)),
+  remove: (id: number) => gone(`/api/places/${id}`),
+  addVisit: (placeId: number, body: { visited_on: string; ended_on?: string | null; title?: string | null; notes?: string | null }) =>
+    request<PlaceVisit>(`/api/places/${placeId}/visits`, send("POST", body)),
+  editVisit: (id: number, body: { visited_on?: string; ended_on?: string | null; title?: string | null; notes?: string | null }) =>
+    request<{ id: number }>(`/api/places/visits/${id}`, send("PATCH", body)),
+  removeVisit: (id: number) => gone(`/api/places/visits/${id}`),
+  removePhoto: (id: number) => gone(`/api/places/photos/${id}`),
+  /** One photo at a time, so a big batch does not become one huge request. */
+  addPhoto: async (visitId: number, file: File) => {
+    const form = new FormData();
+    form.append("files", file);
+    return request<{ added: number }>(`/api/places/visits/${visitId}/photos`, { method: "POST", body: form });
+  },
+  exif: async (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return request<{ taken_at: string | null; lat: number | null; lng: number | null }>("/api/places/exif", { method: "POST", body: form });
+  },
+};

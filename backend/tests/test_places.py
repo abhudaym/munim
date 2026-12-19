@@ -50,6 +50,7 @@ def test_place_visit_and_totals(client):
     p = client.get(f"/api/places/{pid}").json()
     assert p["visits"] == 2 and p["first_visit"] == "2026-01-02" and p["last_visit"] == "2026-11-29"
     assert [v["visited_on"] for v in p["visit_list"]] == ["2026-11-29", "2026-01-02"]
+    assert p["years"] == [2026]
     t = client.get("/api/places").json()["totals"]
     assert t == {"places": 1, "visits": 2, "photos": 0, "areas": 1}
     tl = client.get("/api/places/timeline").json()

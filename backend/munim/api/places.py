@@ -154,6 +154,7 @@ def _place_json(p: Place, visits: list[Visit], photos: dict[int, list[PlacePhoto
         "id": p.id, "name": p.name, "lat": p.lat, "lng": p.lng, "area": p.area, "kind": p.kind,
         "visits": len(vs), "photos": len(all_photos),
         "first_visit": vs[-1].visited_on if vs else None, "last_visit": vs[0].visited_on if vs else None,
+        "years": sorted({v.visited_on.year for v in vs}, reverse=True),
         "cover": _photo_json(all_photos[0]) if all_photos else None,
     }
 
